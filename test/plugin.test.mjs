@@ -187,3 +187,11 @@ describe('slash commands', async () => {
 		assert.deepEqual(fields(track), Object.fromEntries(fromServer));
 	});
 });
+
+describe('the manifest', () => {
+	it('keeps the id and menu title that installs already know', () => {
+		assert.equal(manifest.name, 'Navidrome Bridge');
+		assert.equal(manifest.id, 'navidrome'); // changing it would orphan every install
+		assert.equal(manifest.ui.nav.label, 'Navidrome');
+	});
+});
