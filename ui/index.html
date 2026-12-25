@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="stylesheet" href="/ext-ui.css" />
+		<link rel="stylesheet" href="style.css" />
+	</head>
+	<body>
+		<!-- In a chat's top bar -->
+		<div id="bar" class="toolbar" hidden></div>
+
+		<!-- The plugin's page: player and library -->
+		<div id="app" class="app" hidden>
+			<section class="now" aria-label="Now playing">
+				<div class="np-main">
+					<div id="np-cover" class="cover big" aria-hidden="true"></div>
+					<div class="np-text">
+						<div id="np-title" class="np-title">Nothing playing</div>
+						<div id="np-sub" class="np-sub dim"></div>
+					</div>
+					<button
+						id="np-star"
+						class="icon star"
+						type="button"
+						aria-pressed="false"
+						title="Star in Navidrome"
+						aria-label="Star in Navidrome"
+						hidden
+					></button>
+				</div>
+				<div class="np-controls">
+					<button
+						id="shuffle"
+						class="icon"
+						type="button"
+						title="Shuffle the rest of the queue"
+						aria-label="Shuffle the rest of the queue"
+					></button>
+					<button
+						id="prev"
+						class="icon"
+						type="button"
+						title="Previous"
+						aria-label="Previous"
+					></button>
+					<button
+						id="toggle"
+						class="icon play"
+						type="button"
+						title="Play"
+						aria-label="Play"
+					></button>
+					<button id="next" class="icon" type="button" title="Next" aria-label="Next"></button>
+					<button
+						id="repeat"
+						class="icon"
+						type="button"
+						title="Repeat: off"
+						aria-label="Repeat: off"
+						aria-pressed="false"
+					></button>
+					<button
+						id="more"
+						class="icon more-opts"
+						type="button"
+						title="Playback options"
+						aria-label="Playback options"
+						aria-expanded="false"
+						aria-controls="opts"
+					></button>
+				</div>
+				<label class="vol" title="Volume">
+					<button id="mute" class="icon small" type="button" aria-label="Mute"></button>
+					<input id="volume" type="range" min="0" max="1" step="0.01" aria-label="Volume" />
+				</label>
+				<div class="np-seek">
+					<span id="pos" class="time dim">0:00</span>
+					<input id="seek" type="range" min="0" max="0" step="1" value="0" aria-label="Position" />
+					<span id="dur" class="time dim">0:00</span>
+				</div>
+				<div class="np-opts" id="opts">
+					<label class="opt">
+						<span class="dim">Play on</span>
+						<select id="output">
+							<option value="device">This device</option>
+							<option value="server">Navidrome's speakers</option>
+						</select>
+					</label>
+					<label class="opt" id="quality-box">
+						<span class="dim">Quality</span>
+						<select id="bitrate">
+							<option value="0">Original</option>
+							<option value="320">320 kbps</option>
+							<option value="256">256 kbps</option>
+							<option value="192">192 kbps</option>
+							<option value="160">160 kbps</option>
+							<option value="128">128 kbps</option>
+							<option value="96">96 kbps</option>
+							<option value="64">64 kbps</option>
+						</select>
+					</label>
+					<label
+						class="check"
+						title="Tell Navidrome what you play, for its play counts and history"
+					>
+						<input id="scrobble" type="checkbox" />
+						<span>Scrobble</span>
+					</label>
+				</div>
+				<p id="error" class="error" role="status" hidden></p>
+			</section>
+
+			<nav class="tabs" role="tablist" aria-label="Library">
+				<button type="button" role="tab" data-tab="search">Search</button>
+				<button type="button" role="tab" data-tab="albums">Albums</button>
+				<button type="button" role="tab" data-tab="artists">Artists</button>
+				<button type="button" role="tab" data-tab="playlists">Playlists</button>
+				<button type="button" role="tab" data-tab="starred">Starred</button>
+				<button type="button" role="tab" data-tab="genres">Genres</button>
+				<button type="button" role="tab" data-tab="queue">
+					Queue <span id="qcount" class="count"></span>
+				</button>
+			</nav>
+			<main id="view" class="view" tabindex="-1"></main>
+		</div>
+		<script type="module" src="app.js"></script>
+	</body>
+</html>

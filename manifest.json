@@ -1,0 +1,122 @@
+{
+	"id": "navidrome",
+	"name": "Navidrome",
+	"version": "2.0.0",
+	"description": "Plays music from your Navidrome server while you chat: search, albums, artists, playlists, a queue, and controls in the chat's top bar. Plays on this device or on the server's own speakers. Characters can see what's playing through the music macros, and slash commands skip, pause and play.",
+	"author": "boomer",
+	"sanctum": 1,
+	"permissions": ["music", "prompt.inject", "nav.page"],
+	"hooks": ["prompt.inject"],
+	"server": "server.js",
+	"ui": {
+		"entry": "ui/index.html",
+		"slots": ["chat.toolbar", "chat.panel"],
+		"settings": true,
+		"label": "Music",
+		"nav": {
+			"label": "Navidrome",
+			"icon": "music"
+		}
+	},
+	"commands": [
+		{
+			"name": "skip",
+			"aliases": ["next"],
+			"usage": "[number]",
+			"help": "Skip to the next track (or that many tracks ahead).",
+			"run": "frame"
+		},
+		{
+			"name": "prev",
+			"aliases": ["previous"],
+			"usage": "",
+			"help": "Go back to the track before (or the start of the first track).",
+			"run": "frame"
+		},
+		{
+			"name": "pause",
+			"usage": "",
+			"help": "Pause the music.",
+			"run": "frame"
+		},
+		{
+			"name": "play",
+			"usage": "[search] [album=…] [artist=…] [playlist=…] [genre=…] [shuffle=on]",
+			"help": "Play again, or play what you name: a track, album or artist search, \"random\", or a genre mix. Names with spaces go in quotes: artist=\"The Quiet Harbor\".",
+			"run": "frame"
+		},
+		{
+			"name": "queue",
+			"aliases": ["enqueue"],
+			"usage": "[search] [album=…] [artist=…] [playlist=…] [next=on]",
+			"help": "Add tracks to the end of the queue (next=on: right after this track). Without anything: the next 10 tracks, to the pipe.",
+			"run": "frame"
+		},
+		{
+			"name": "track",
+			"aliases": ["np", "nowplaying"],
+			"usage": "[field]",
+			"help": "The track that's playing, to the pipe, or one field of it: title, artist, artists, album, album_artist, genre, mood, bpm, length, year, release_date, original_date, composer, track, disc, plays, rating, starred, position, remaining, state.",
+			"run": "frame"
+		},
+		{
+			"name": "shuffle",
+			"usage": "",
+			"help": "Shuffle the tracks after this one.",
+			"run": "frame"
+		},
+		{
+			"name": "repeat",
+			"usage": "[off|all|one]",
+			"help": "Repeat the queue or this track. Without a word: the next setting.",
+			"run": "frame"
+		},
+		{
+			"name": "volume",
+			"aliases": ["vol"],
+			"usage": "[0-100|+10|-10]",
+			"help": "Set the volume. Without a number: the volume, to the pipe.",
+			"run": "frame"
+		},
+		{
+			"name": "mute",
+			"usage": "",
+			"help": "Mute or unmute the music.",
+			"run": "frame"
+		},
+		{
+			"name": "star",
+			"usage": "",
+			"help": "Star the track that's playing in Navidrome (or unstar it).",
+			"run": "frame"
+		},
+		{
+			"name": "seek",
+			"usage": "[1:23|+10|-10]",
+			"help": "Jump to a time in the track, or forward and back by seconds.",
+			"run": "frame"
+		}
+	],
+	"macros": [
+		{
+			"name": "nowPlaying",
+			"help": "The track that's playing, as \"Title\" by Artist. {{nowPlaying::field}} gives one field: title, artist, artists, album, album_artist, genre, mood, bpm, length, year, release_date, original_date, composer, track, disc, plays, rating, starred, position, remaining, state."
+		},
+		{
+			"name": "prevTrack",
+			"help": "The track before this one in the queue. {{prevTrack::field}} as with {{nowPlaying::field}}."
+		},
+		{
+			"name": "nextTrack",
+			"help": "The track that plays next. {{nextTrack::field}} as with {{nowPlaying::field}}."
+		},
+		{
+			"name": "trackInfo",
+			"help": "One line about the track that's playing (title, album, year, genre, mood, BPM, time), for the prompt. Empty when nothing plays."
+		},
+		{
+			"name": "musicState",
+			"help": "playing, paused or stopped."
+		}
+	]
+}
