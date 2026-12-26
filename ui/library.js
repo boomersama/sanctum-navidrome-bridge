@@ -14,12 +14,22 @@ import {
 	starButton
 } from './parts.js';
 import { showQueue } from './queue.js';
-import { backButton, load, openPage, openTab, put } from './view.js';
+import {
+	backButton,
+	bar,
+	followPages,
+	goBack,
+	inBar,
+	load,
+	openPage,
+	openTab,
+	put
+} from './view.js';
 
 const S = window.sanctum;
 
-const openAlbum = ({ id }) => openPage(() => showAlbum(id));
-const openArtist = ({ id }) => openPage(() => showArtist(id));
+const openAlbum = ({ id, name }) => openPage(name || 'Album', () => showAlbum(id));
+const openArtist = ({ id, name }) => openPage(name || 'Artist', () => showArtist(id));
 const pad = (...kids) => h('div', { class: 'pad' }, kids);
 const h3 = (text) => h('h3', null, text);
 const bigCover = (id) => coverBox(id, 'mid', 300);
@@ -60,6 +70,10 @@ function showSearch() {
 			{ box, loading: q && 'Searching…' }
 		);
 	};
+	if (inBar) {
+		put(box);
+		return run();
+	}
 	const runSoon = debounce(run, 300);
 	const input = searchBox('Tracks, albums, artists', query, () => {
 		query = input.value;
@@ -130,7 +144,7 @@ const showAlbum = (id) =>
 			const songs = a.tracks;
 			const toArtist = h(
 				'button',
-				{ type: 'button', class: 'link', onclick: () => openArtist({ id: a.artistId }) },
+				{ type: 'button', class: 'link', onclick: () => openArtist({ id: a.artistId, name: a.artist }) },
 				'Go to artist'
 			);
 			return [
@@ -177,7 +191,7 @@ const showArtists = () =>
 			);
 		};
 		draw();
-		return [h('div', { class: 'pad sticky' }, input), box];
+		return [!inBar && h('div', { class: 'pad sticky' }, input), box];
 	});
 
 const showArtist = (id) =>
@@ -214,7 +228,7 @@ const showPlaylists = () =>
 				meta: dots(count(p.songs, 'track'), p.duration && time(p.duration)),
 				cover: coverBox(p.cover, 'tiny', 80)
 			}),
-			({ id }) => openPage(() => showPlaylist(id)),
+			({ id, name }) => openPage(name || 'Playlist', () => showPlaylist(id)),
 			'No playlists. Make them in Navidrome.'
 		)
 	);
@@ -251,7 +265,7 @@ const showGenres = () =>
 		rowList(
 			genres.toSorted((a, b) => b.songs - a.songs),
 			(g) => ({ name: g.name, meta: count(g.songs, 'track') }),
-			({ name }) => openPage(() => showGenre(name)),
+			({ name }) => openPage(name, () => showGenre(name)),
 			'No genres.'
 		)
 	]);
@@ -284,8 +298,25 @@ const TABS = {
 	genres: showGenres,
 	queue: showQueue
 };
+const NAMES = {
+	albums: 'Albums',
+	artists: 'Artists',
+	playlists: 'Playlists',
+	starred: 'Starred',
+	genres: 'Genres',
+	queue: 'Queue'
+};
 let tab;
 const tabButtons = document.querySelectorAll('.tabs button');
+
+/** With Sanctum's bar, what's typed in its filter searches the library, from any tab. */
+const searching = () => inBar && !!query.trim();
+/** Sanctum's bar: the tabs and the filter, or the name of the page over them, with Back. */
+function showBar(sub) {
+	const filter = sub || tab === 'queue' ? null : { what: 'your music' };
+	const tabs = Object.entries(NAMES).map(([id, label]) => ({ id, label }));
+	bar({ tabs, tab, filter, sub: sub.slice(0, 40) });
+}
 
 function setTab(name) {
 	tab = name;
@@ -293,16 +324,30 @@ function setTab(name) {
 		b.setAttribute('aria-selected', String(b.dataset.tab === name));
 		b.tabIndex = b.dataset.tab === name ? 0 : -1;
 	}
-	openTab(TABS[name]);
+	openTab(searching() && name !== 'queue' ? showSearch : TABS[name]);
 }
 export const isQueueOpen = () => tab === 'queue';
 
 export async function startLibrary() {
-	for (const b of tabButtons)
-		b.onclick = () => {
-			setTab(b.dataset.tab);
-			S.storage.set('tab', tab).catch(() => {});
-		};
+	const pick = (name) => {
+		setTab(name);
+		S.storage.set('tab', tab).catch(() => {});
+	};
+	for (const b of tabButtons) b.onclick = () => pick(b.dataset.tab);
+	if (inBar) {
+		document.querySelector('.tabs').hidden = true;
+		followPages(showBar);
+		const search = debounce(() => setTab(tab), 300);
+		S.on('page', (e) => {
+			if (e.tab) pick(e.tab);
+			else if (e.back) goBack();
+			else if (e.filter !== undefined) {
+				query = e.filter;
+				search();
+			}
+		});
+	}
 	const saved = await S.storage.get('tab').catch(() => null);
-	setTab(typeof saved === 'string' && Object.hasOwn(TABS, saved) ? saved : 'albums');
+	const known = typeof saved === 'string' && Object.hasOwn(inBar ? NAMES : TABS, saved);
+	setTab(known ? saved : 'albums');
 }

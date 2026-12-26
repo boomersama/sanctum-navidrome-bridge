@@ -1,17 +1,33 @@
 // What's under the player: one page of the library at a time, with Back inside a tab.
-import { $, errorText, fill, h } from '/ext-ui.js';
+import * as ui from '/ext-ui.js';
 import { icon, player } from './music.js';
 import { note } from './parts.js';
 
+const { $, errorText, fill, h } = ui;
 const S = window.sanctum;
 const el = $('view');
 
-/** Pages opened over the tab's own, the latest last. */
+/**
+ * On the plugin's own page Sanctum draws the tabs, the filter and Back, like for its own pages.
+ * In a chat's side panel, and in a Sanctum from before it could, they're drawn here.
+ */
+export const inBar = S.view === 'page' && !!ui.bar && !!S.ui.page;
+export const bar = (change) => inBar && ui.bar(change);
+document.body.classList.toggle('paged', inBar);
+
+/** Pages opened over the tab's own, the latest last: { page, name }. */
 let stack = [];
 let showTab = () => {};
 let latest = 0;
 
-const show = () => (stack.at(-1) ?? showTab)();
+let onmove = () => {};
+/** onmove(name) runs when another page shows, with the name of one opened over a tab's. */
+export const followPages = (run) => (onmove = run);
+function show() {
+	onmove(stack.at(-1)?.name ?? '');
+	(stack.at(-1)?.page ?? showTab)();
+}
+const toTop = () => (inBar ? scrollTo(0, 0) : (el.scrollTop = 0));
 
 /** Show a tab's page. */
 export function openTab(page) {
@@ -20,16 +36,18 @@ export function openTab(page) {
 	show();
 }
 /** Open a page over this one. */
-export function openPage(page) {
-	stack.push(page);
+export function openPage(name, page) {
+	stack.push({ page, name });
 	show();
-	el.scrollTop = 0;
+	toTop();
 }
-function goBack() {
+export function goBack() {
 	stack.pop();
 	show();
+	toTop();
 }
 export const backButton = () =>
+	!inBar &&
 	h(
 		'div',
 		{ class: 'pad' },
@@ -74,18 +92,14 @@ function errorNote(e) {
 	return h(
 		'div',
 		{ class: 'pad' },
-		h('p', null, 'Connect your Navidrome server to start.'),
-		S.view === 'page'
-			? h(
-					'p',
-					{ class: 'dim' },
-					'Fill in the Navidrome server box above: address, username and password.'
-				)
-			: h(
-					'button',
-					{ type: 'button', class: 'primary', onclick: () => S.ui.openSettings().catch(() => {}) },
-					'Set up the server'
-				)
+		h('p', { class: 'dim' }, 'Your library shows here once your Navidrome server is set up.'),
+		// On its own page, Sanctum has the button for that at the top.
+		S.view !== 'page' &&
+			h(
+				'button',
+				{ type: 'button', class: 'primary', onclick: () => S.ui.openSettings().catch(() => {}) },
+				'Set up the server'
+			)
 	);
 }
 

@@ -4,6 +4,11 @@ import { showCover } from './covers.js';
 import { control, dots, fail, icon, player, time } from './music.js';
 
 const S = window.sanctum;
+/** Fills a slider's track up to its value, in Sanctum's own look. */
+const paint = (id) => {
+	const { value, max } = $(id);
+	$(id).style.setProperty('--fill', `${(value / (max || 1)) * 100}%`);
+};
 const REPEAT = {
 	off: 'Repeat: off',
 	all: 'Repeat: the whole queue',
@@ -35,6 +40,7 @@ export function startPlayer() {
 	};
 	$('seek').oninput = () => {
 		seeking = true;
+		paint('seek');
 		$('pos').textContent = time($('seek').value);
 	};
 	$('seek').onchange = () => {
@@ -44,7 +50,10 @@ export function startPlayer() {
 	const setVolume = () => control('volume', Number($('volume').value));
 	const setVolumeSoon = debounce(setVolume, 250);
 	// Navidrome's speakers take a request for each change.
-	$('volume').oninput = () => (player.now?.output === 'server' ? setVolumeSoon : setVolume)();
+	$('volume').oninput = () => {
+		paint('volume');
+		(player.now?.output === 'server' ? setVolumeSoon : setVolume)();
+	};
 	$('output').onchange = () => control('output', $('output').value);
 	$('bitrate').onchange = () => control('bitrate', Number($('bitrate').value));
 	$('scrobble').onchange = () => control('scrobble', $('scrobble').checked);
@@ -94,10 +103,12 @@ export function renderPlayer() {
 		$('pos').textContent = time(s.position);
 	}
 	$('dur').textContent = time(duration);
+	paint('seek');
 
 	const server = s.output === 'server';
 	document.body.classList.toggle('out-server', server);
 	if (document.activeElement !== $('volume')) $('volume').value = String(s.volume);
+	paint('volume');
 	setIcon('mute', s.muted || s.volume === 0 ? 'muted' : 'speaker', 16);
 	$('mute').setAttribute('aria-label', s.muted ? 'Unmute' : 'Mute');
 	$('mute').setAttribute('aria-pressed', String(!!s.muted));
