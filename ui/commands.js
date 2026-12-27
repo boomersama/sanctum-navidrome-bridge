@@ -7,6 +7,11 @@ const S = window.sanctum;
 const MAX_SKIP = 50;
 
 const state = () => S.music.state();
+/** After a command that plays something: what went wrong with it is the answer. */
+const played = (st) => {
+	if (st.error) throw new Error(st.error);
+	return st;
+};
 const now = async () => (await state()).current;
 const yes = (v) => ['on', 'yes', 'true', '1'].includes(String(v ?? '').toLowerCase());
 const playing = (s) => (s ? `Playing ${label(s)}` : 'Nothing to play');
@@ -81,7 +86,7 @@ const COMMANDS = {
 				n === 1 ? 'That was the last track in the queue' : 'The queue isn’t that long'
 			);
 		const to = (st.index + n) % st.length;
-		st = await S.music.control('jump', to);
+		st = played(await S.music.control('jump', to));
 		return { result: label(st.current), note: playing(st.current) };
 	},
 	async prev() {
@@ -90,7 +95,7 @@ const COMMANDS = {
 			await S.music.control('seek', 0);
 			return { result: label(st.current), note: 'Back to the start of the track' };
 		}
-		const next = await S.music.control('jump', st.index - 1);
+		const next = played(await S.music.control('jump', st.index - 1));
 		return { result: label(next.current), note: playing(next.current) };
 	},
 	async pause() {
@@ -100,11 +105,12 @@ const COMMANDS = {
 	async play(cmd) {
 		const found = await find(cmd);
 		if (!found) {
-			const st = await S.music.control('play');
+			const st = played(await S.music.control('play'));
 			return { result: label(st.current), note: playing(st.current) };
 		}
 		if (!found.songs.length) throw new Error('No tracks there');
-		const st = await S.music.play(found.songs, 0, { shuffle: found.mix || yes(cmd.named.shuffle) });
+		const shuffle = found.mix || yes(cmd.named.shuffle);
+		const st = played(await S.music.play(found.songs, 0, { shuffle }));
 		return {
 			result: label(st.current),
 			note: found.what ? `Playing ${found.what}` : playing(st.current)
@@ -148,6 +154,8 @@ const COMMANDS = {
 		return { result: v, note: v || `This track has no ${text.trim()}` };
 	},
 	async shuffle() {
+		const st = await state();
+		if (st.length - st.index < 3) throw new Error('Not enough tracks come next to shuffle');
 		await S.music.control('shuffle');
 		return { result: '', note: 'Shuffled what comes next' };
 	},
@@ -198,13 +206,21 @@ const COMMANDS = {
 	}
 };
 
+/** How many commands are running: the answer says what goes wrong with them. */
+export const running = { now: 0 };
+
 /** Answer the music commands in this chat. */
 export function serveCommands() {
 	S.commands
 		.serve(async (cmd) => {
 			const run = COMMANDS[cmd.name];
 			if (!run) throw new Error(`Unknown command /${cmd.name}`);
-			return run(cmd);
+			running.now++;
+			try {
+				return await run(cmd);
+			} finally {
+				running.now--;
+			}
 		})
 		.catch(() => {});
 }

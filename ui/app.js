@@ -7,7 +7,7 @@ import { serveCommands } from './commands.js';
 import { isQueueOpen, startLibrary } from './library.js';
 import { control, fail, followPlayer } from './music.js';
 import { renderPlayer, startPlayer } from './player.js';
-import { queueChanged, showQueue } from './queue.js';
+import { queueChanged, refreshQueue } from './queue.js';
 import { markPlaying } from './view.js';
 
 const S = window.sanctum;
@@ -18,7 +18,7 @@ function startPage() {
 	startPlayer();
 	followPlayer(() => {
 		renderPlayer();
-		if (isQueueOpen() && queueChanged()) void showQueue();
+		if (isQueueOpen() && queueChanged()) void refreshQueue();
 		else markPlaying();
 	}).catch(fail);
 	void startLibrary();

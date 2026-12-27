@@ -41,6 +41,9 @@ function show() {
 }
 const toTop = () => (inBar ? scrollTo(0, 0) : (el.scrollTop = 0));
 
+/** A page is open over the tab's own. */
+export const overTab = () => stack.length > 0;
+
 /** Show a tab's page. */
 export function openTab(page) {
 	showTab = page;

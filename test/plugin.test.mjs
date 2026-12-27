@@ -178,6 +178,13 @@ describe('slash commands', async () => {
 		await assert.rejects(type('seek', 'soon'), /Give a time/);
 	});
 
+	it('say what went wrong when a track can’t play', async () => {
+		state.error = 'Couldn’t play "Slow Rooms"';
+		for (const name of ['play', 'skip', 'prev']) await assert.rejects(type(name), /Couldn’t play/);
+		delete state.error;
+		assert.match((await type('play')).note, /^Playing /);
+	});
+
 	it('/track reads the same fields as the macros', () => {
 		const m = macros({ state: 'playing', position: 80, current: track });
 		const own = ['state', 'position', 'elapsed', 'remaining'];

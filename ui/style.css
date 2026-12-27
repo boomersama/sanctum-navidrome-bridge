@@ -808,6 +808,11 @@ body:not(.opts-open) .np-opts,
 :root[data-narrow] .paged .np-open svg {
 	display: none;
 }
+/* It lies over the track: a finger leaves it hovered, and nothing may cover that. */
+:root[data-narrow] .paged:not(.player-open) .np-open:hover:not(:disabled) {
+	border-color: transparent;
+	background: none;
+}
 :root[data-narrow]
 	.paged:not(.player-open)
 	:is(#shuffle, #prev, #repeat, .np-seek, .vol, #np-star) {

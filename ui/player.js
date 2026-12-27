@@ -177,7 +177,7 @@ export function renderPlayer() {
 	if (document.activeElement !== $('volume')) $('volume').value = String(s.volume);
 	paint('volume');
 	setIcon('mute', s.muted || s.volume === 0 ? 'muted' : 'speaker', 16);
-	$('mute').setAttribute('aria-label', s.muted ? 'Unmute' : 'Mute');
+	setLabel('mute', s.muted ? 'Unmute' : 'Mute');
 	$('mute').setAttribute('aria-pressed', String(!!s.muted));
 	$('mute').hidden = server;
 	$('output').value = s.output;

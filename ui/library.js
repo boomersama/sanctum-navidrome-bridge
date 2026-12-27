@@ -19,7 +19,7 @@ import {
 	starButton
 } from './parts.js';
 import { changeOption } from './player.js';
-import { showQueue } from './queue.js';
+import { matches, showQueue } from './queue.js';
 import {
 	backButton,
 	bar,
@@ -29,6 +29,7 @@ import {
 	load,
 	openPage,
 	openTab,
+	overTab,
 	pressMain,
 	put
 } from './view.js';
@@ -100,21 +101,37 @@ function setOrder(name, id) {
 // ------------------------------------------------------------------ search
 
 let query = '';
+/** Navidrome searches tracks, albums and artists. Playlists and genres are found by name here. */
+async function searchAll(q) {
+	const named = (list) =>
+		list().then(
+			(all) => all.filter((x) => matches(q, x.name)),
+			() => []
+		);
+	const [found, playlists, genres] = await Promise.all([
+		S.music.search(q, { size: 40 }),
+		named(S.music.playlists),
+		named(S.music.genres)
+	]);
+	return { ...found, playlists, genres };
+}
 function showSearch() {
 	const box = h('div');
 	const run = () => {
 		const q = query.trim();
 		void load(
-			async () => q && S.music.search(q, { size: 40 }),
+			async () => q && searchAll(q),
 			(found) => {
 				if (!found) return note('Type to search your library');
-				const { artists, albums, songs } = found;
-				if (!artists.length && !albums.length && !songs.length)
+				const { artists, albums, songs, playlists, genres } = found;
+				if (!Object.values(found).some((list) => list.length))
 					return note(
 						`No music matches ${q}`,
 						inBar && h('button', { type: 'button', onclick: clearFilter }, 'Clear filter')
 					);
 				return [
+					playlists.length > 0 && [h3('Playlists'), list(playlists, playlistRow)],
+					genres.length > 0 && [h3('Genres'), list(genres, genreRow)],
 					artists.length > 0 && [h3('Artists'), artistList(artists)],
 					albums.length > 0 && [h3('Albums'), albumGrid(albums)],
 					songs.length > 0 && [h3('Tracks'), mixedList(songs)]
@@ -275,18 +292,18 @@ const showArtist = (id) =>
 // ------------------------------------------------------------------ playlists, stars, genres
 
 const tracksOf = async (id) => (await S.music.playlist(id)).tracks;
+const playlistRow = (p) =>
+	row({
+		lead: coverBox(p.cover, 'tiny', 96),
+		name: p.name,
+		sub: dots(count(p.songs, 'track'), p.duration && time(p.duration)),
+		onclick: () => openPage(p.name || 'Playlist', () => showPlaylist(p.id)),
+		menu: () => listMenu(() => tracksOf(p.id))
+	});
 const showPlaylists = () =>
 	load(S.music.playlists, (found) =>
 		found.length
-			? list(sorted('playlists', found), (p) =>
-					row({
-						lead: coverBox(p.cover, 'tiny', 96),
-						name: p.name,
-						sub: dots(count(p.songs, 'track'), p.duration && time(p.duration)),
-						onclick: () => openPage(p.name || 'Playlist', () => showPlaylist(p.id)),
-						menu: () => listMenu(() => tracksOf(p.id))
-					})
-				)
+			? list(sorted('playlists', found), playlistRow)
 			: note('No playlists yet. Make them in Navidrome.')
 	);
 
@@ -323,20 +340,17 @@ const showStarred = () =>
 			: note('Nothing starred yet. Star a track, an album or an artist and it shows here.');
 	});
 
+const genreRow = ({ name, songs }) =>
+	row({
+		name,
+		end: count(songs, 'track'),
+		onclick: () => openPage(name, () => showGenre(name)),
+		menu: () => [{ label: 'Random mix', run: () => playRandom(name) }]
+	});
 const showGenres = () =>
 	load(S.music.genres, (genres) =>
 		genres.length
-			? [
-					mixBar('A random mix of everything'),
-					list(sorted('genres', genres), ({ name, songs }) =>
-						row({
-							name,
-							end: count(songs, 'track'),
-							onclick: () => openPage(name, () => showGenre(name)),
-							menu: () => [{ label: 'Random mix', run: () => playRandom(name) }]
-						})
-					)
-				]
+			? [mixBar('A random mix of everything'), list(sorted('genres', genres), genreRow)]
 			: note('No genres yet. Navidrome reads them from your files.')
 	);
 
@@ -366,7 +380,7 @@ const TABS = {
 	playlists: showPlaylists,
 	starred: showStarred,
 	genres: showGenres,
-	queue: showQueue
+	queue: () => showQueue(inBar ? query.trim() : '', clearFilter)
 };
 const NAMES = {
 	albums: 'Albums',
@@ -379,8 +393,12 @@ const NAMES = {
 let tab;
 const tabButtons = document.querySelectorAll('.tabs button');
 
-/** With Sanctum's bar, what's typed in its filter searches the library, from any tab. */
-const searching = () => inBar && !!query.trim();
+/**
+ * With Sanctum's bar, what's typed in its filter searches the library from any tab. In the queue
+ * it finds what's in the queue.
+ */
+const searching = () => inBar && !!query.trim() && tab !== 'queue';
+const filter = () => ({ what: tab === 'queue' ? 'tracks' : 'your music' });
 const parts = (names) => Object.entries(names).map(([id, label]) => ({ id, label }));
 /**
  * Sanctum's bar: the filter, the order of the tab's list and the tabs, or the name of the page
@@ -390,7 +408,7 @@ function showBar(sub) {
 	bar({
 		tabs: parts(NAMES),
 		tab,
-		filter: sub ? null : { what: 'your music' },
+		filter: sub ? null : filter(),
 		// The queue is in the order it plays.
 		sort: tab === 'queue' ? null : { options: parts(ORDERS[tab]), by: orderOf(tab) },
 		sub: sub.slice(0, 40)
@@ -400,7 +418,7 @@ function showBar(sub) {
 function endSearch() {
 	if (!query) return;
 	query = '';
-	bar({ filter: { what: 'your music', words: '' } });
+	bar({ filter: { ...filter(), words: '' } });
 }
 function clearFilter() {
 	endSearch();
@@ -415,7 +433,7 @@ function setTab(name) {
 	}
 	openTab(searching() ? showSearch : TABS[name]);
 }
-export const isQueueOpen = () => tab === 'queue' && !searching();
+export const isQueueOpen = () => tab === 'queue' && !overTab();
 
 export async function startLibrary() {
 	const pick = (name) => {

@@ -126,8 +126,8 @@ export const songMenu = (song, star) => [
 	}
 ];
 
-/** One track. */
-export function songRow(song, { lead, sub, dataset, onclick, acts, menu }) {
+/** One track. `last` closes its menu: what takes it away. */
+export function songRow(song, { lead, sub, dataset, onclick, acts, menu, last = [] }) {
 	const star = starButton(song, 'song');
 	return row({
 		cls: 'song',
@@ -140,7 +140,7 @@ export function songRow(song, { lead, sub, dataset, onclick, acts, menu }) {
 		acts,
 		star,
 		end: song.duration ? time(song.duration) : '',
-		menu: () => [...menu, '-', ...songMenu(song, star)]
+		menu: () => [...menu, '-', ...songMenu(song, star), last.length > 0 && '-', ...last]
 	});
 }
 

@@ -18,7 +18,7 @@ export async function followPlayer(onchange) {
 }
 
 export const notify = (text) => S.ui.notify(text).catch(() => {});
-export const fail = (e) => notify(errorText(e));
+export const fail = (e) => S.ui.notify(errorText(e), true).catch(() => {});
 
 /** A command for the player: control('toggle'), control('volume', 0.5)… */
 export const control = (action, value) => S.music.control(action, value).catch(fail);

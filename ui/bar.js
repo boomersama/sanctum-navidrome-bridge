@@ -1,5 +1,6 @@
 // The controls in a chat's top bar.
 import { $, fill, h } from '/ext-ui.js';
+import { running } from './commands.js';
 import { control, dots, fail, followPlayer, icon, player } from './music.js';
 
 const S = window.sanctum;
@@ -50,5 +51,12 @@ function render() {
 export function startBar() {
 	$('bar').hidden = false;
 	render();
-	followPlayer(render).catch(() => {}); // not set up: only the library button
+	/** What went wrong last. A track that can't play is told once, not every second. */
+	let told;
+	followPlayer(() => {
+		const { error } = player.now;
+		if (error && told !== undefined && error !== told && !running.now) fail(error);
+		told = error ?? null;
+		render();
+	}).catch(() => {}); // not set up: only the library button
 }
