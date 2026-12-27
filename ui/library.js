@@ -48,6 +48,47 @@ const searchBox = (label, value, oninput) =>
 		oninput
 	});
 
+// ------------------------------------------------------------------ order
+
+/** What each tab's list can be sorted by. The first is what it starts with. */
+const ORDERS = {
+	albums: {
+		newest: 'Recently added',
+		recent: 'Recently played',
+		frequent: 'Most played',
+		random: 'Random',
+		highest: 'Top rated',
+		alphabeticalByName: 'A to Z',
+		alphabeticalByArtist: 'By artist'
+	},
+	artists: { own: 'A to Z', albums: 'Most albums' },
+	playlists: { own: 'As in Navidrome', name: 'A to Z', songs: 'Most tracks', duration: 'Longest' },
+	starred: { own: 'As in Navidrome', name: 'A to Z', artist: 'By artist' },
+	genres: { songs: 'Most tracks', name: 'A to Z' }
+};
+const byText = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
+const nameOf = (x) => x.title ?? x.name;
+const SORTS = {
+	name: (a, b) => byText(nameOf(a), nameOf(b)),
+	artist: (a, b) => byText(a.artist ?? a.name, b.artist ?? b.name) || SORTS.name(a, b),
+	albums: (a, b) => b.albums - a.albums,
+	songs: (a, b) => b.songs - a.songs,
+	duration: (a, b) => b.duration - a.duration
+};
+/** The order picked on each tab, if it isn't the first one. */
+let orders = {};
+const orderOf = (name) =>
+	Object.hasOwn(ORDERS[name], orders[name]) ? orders[name] : Object.keys(ORDERS[name])[0];
+/** Albums come sorted from Navidrome, and so does what keeps its own order. */
+const sorted = (name, list) => {
+	const by = SORTS[orderOf(name)];
+	return by ? list.toSorted(by) : list;
+};
+function setOrder(name, id) {
+	orders = { ...orders, [name]: id };
+	S.storage.set('orders', orders).catch(() => {});
+}
+
 // ------------------------------------------------------------------ search
 
 let query = '';
@@ -88,17 +129,7 @@ function showSearch() {
 
 // ------------------------------------------------------------------ albums
 
-const ALBUM_LISTS = {
-	newest: 'Recently added',
-	recent: 'Recently played',
-	frequent: 'Most played',
-	random: 'Random',
-	highest: 'Top rated',
-	alphabeticalByName: 'A to Z',
-	alphabeticalByArtist: 'By artist'
-};
 const ALBUMS_AT_ONCE = 60;
-let albumType = 'newest';
 function showAlbums() {
 	let albums = [];
 	const box = h('div');
@@ -106,7 +137,7 @@ function showAlbums() {
 	const fetchMore = async (loading = null) => {
 		more.disabled = true;
 		await load(
-			() => S.music.albums(albumType, { size: ALBUMS_AT_ONCE, offset: albums.length }),
+			() => S.music.albums(orderOf('albums'), { size: ALBUMS_AT_ONCE, offset: albums.length }),
 			(list) => {
 				albums = [...albums, ...list];
 				more.hidden = list.length < ALBUMS_AT_ONCE;
@@ -125,15 +156,15 @@ function showAlbums() {
 		'select',
 		{
 			'aria-label': 'Which albums',
-			value: albumType,
+			value: orderOf('albums'),
 			onchange() {
-				albumType = select.value;
+				setOrder('albums', select.value);
 				restart();
 			}
 		},
-		Object.entries(ALBUM_LISTS).map(([value, text]) => h('option', { value }, text))
+		Object.entries(ORDERS.albums).map(([value, text]) => h('option', { value }, text))
 	);
-	put(h('div', { class: 'pad tools' }, select), box, pad(more));
+	put(!inBar && h('div', { class: 'pad tools' }, select), box, pad(more));
 	restart();
 }
 
@@ -170,7 +201,8 @@ const showAlbum = (id) =>
 const ARTISTS_SHOWN = 400;
 let artistFilter = '';
 const showArtists = () =>
-	load(S.music.artists, (artists) => {
+	load(S.music.artists, (found) => {
+		const artists = sorted('artists', found);
 		const box = h('div');
 		const input = searchBox('Filter artists', artistFilter, () => {
 			artistFilter = input.value;
@@ -222,7 +254,7 @@ const showArtist = (id) =>
 const showPlaylists = () =>
 	load(S.music.playlists, (list) =>
 		rowList(
-			list,
+			sorted('playlists', list),
 			(p) => ({
 				name: p.name,
 				meta: dots(count(p.songs, 'track'), p.duration && time(p.duration)),
@@ -249,21 +281,24 @@ const showPlaylist = (id) =>
 	);
 
 const showStarred = () =>
-	load(S.music.starred, ({ songs, albums, artists }) =>
-		songs.length || albums.length || artists.length
+	load(S.music.starred, (found) => {
+		const [songs, albums, artists] = [found.songs, found.albums, found.artists].map((list) =>
+			sorted('starred', list)
+		);
+		return songs.length || albums.length || artists.length
 			? [
 					songs.length > 0 && [h3('Tracks'), playBar(songs), mixedList(songs)],
 					albums.length > 0 && [h3('Albums'), albumGrid(albums, openAlbum)],
 					artists.length > 0 && [h3('Artists'), artistList(artists, openArtist)]
 				]
-			: note('Nothing starred yet. Use the star next to a track, album or artist.')
-	);
+			: note('Nothing starred yet. Use the star next to a track, album or artist.');
+	});
 
 const showGenres = () =>
 	load(S.music.genres, (genres) => [
 		pad(randomMix('Random mix of everything')),
 		rowList(
-			genres.toSorted((a, b) => b.songs - a.songs),
+			sorted('genres', genres),
 			(g) => ({ name: g.name, meta: count(g.songs, 'track') }),
 			({ name }) => openPage(name, () => showGenre(name)),
 			'No genres.'
@@ -311,11 +346,26 @@ const tabButtons = document.querySelectorAll('.tabs button');
 
 /** With Sanctum's bar, what's typed in its filter searches the library, from any tab. */
 const searching = () => inBar && !!query.trim();
-/** Sanctum's bar: the tabs and the filter, or the name of the page over them, with Back. */
+const parts = (names) => Object.entries(names).map(([id, label]) => ({ id, label }));
+/**
+ * Sanctum's bar: the filter, the order of the tab's list and the tabs, or the name of the page
+ * over them, with Back.
+ */
 function showBar(sub) {
-	const filter = sub || tab === 'queue' ? null : { what: 'your music' };
-	const tabs = Object.entries(NAMES).map(([id, label]) => ({ id, label }));
-	bar({ tabs, tab, filter, sub: sub.slice(0, 40) });
+	bar({
+		tabs: parts(NAMES),
+		tab,
+		filter: sub ? null : { what: 'your music' },
+		// The queue is in the order it plays.
+		sort: tab === 'queue' ? null : { options: parts(ORDERS[tab]), by: orderOf(tab) },
+		sub: sub.slice(0, 40)
+	});
+}
+/** Picking a tab or an order shows that list, not what was searched for before. */
+function endSearch() {
+	if (!query) return;
+	query = '';
+	bar({ filter: { what: 'your music', words: '' } });
 }
 
 function setTab(name) {
@@ -324,9 +374,9 @@ function setTab(name) {
 		b.setAttribute('aria-selected', String(b.dataset.tab === name));
 		b.tabIndex = b.dataset.tab === name ? 0 : -1;
 	}
-	openTab(searching() && name !== 'queue' ? showSearch : TABS[name]);
+	openTab(searching() ? showSearch : TABS[name]);
 }
-export const isQueueOpen = () => tab === 'queue';
+export const isQueueOpen = () => tab === 'queue' && !searching();
 
 export async function startLibrary() {
 	const pick = (name) => {
@@ -339,15 +389,24 @@ export async function startLibrary() {
 		followPages(showBar);
 		const search = debounce(() => setTab(tab), 300);
 		S.on('page', (e) => {
-			if (e.tab) pick(e.tab);
-			else if (e.back) goBack();
+			if (e.tab) {
+				endSearch();
+				pick(e.tab);
+			} else if (e.sort) {
+				endSearch();
+				setOrder(tab, e.sort);
+				setTab(tab);
+			} else if (e.back) goBack();
 			else if (e.filter !== undefined) {
 				query = e.filter;
 				search();
 			}
 		});
 	}
-	const saved = await S.storage.get('tab').catch(() => null);
+	const [saved, kept] = await Promise.all(
+		['tab', 'orders'].map((key) => S.storage.get(key).catch(() => null))
+	);
+	if (kept && typeof kept === 'object') orders = kept;
 	const known = typeof saved === 'string' && Object.hasOwn(inBar ? NAMES : TABS, saved);
 	setTab(known ? saved : 'albums');
 }

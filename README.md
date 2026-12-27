@@ -3,6 +3,7 @@
 A plugin for Sanctum that plays music from your [Navidrome](https://www.navidrome.org) server while you chat, and lets characters know what's playing. Sanctum doesn't include it: you install it from this repository.
 
 - A **Music** panel in every chat, and a **Navidrome** page in the menu: search, albums, artists, playlists, starred, genres and the queue.
+- The page's filter searches your whole library. Next to it, sort albums, artists, playlists, stars and genres, each tab with its own order (needs Sanctum from 27 December 2026 or newer).
 - Playback controls in the chat's top bar, with lock screen and headset controls. Music keeps playing while you move around Sanctum.
 - Plays on the device you're using, or on the speakers of the computer that Navidrome runs on.
 - Macros for prompts, and slash commands for the message box.
