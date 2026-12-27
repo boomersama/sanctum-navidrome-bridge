@@ -1,15 +1,20 @@
-// The lists the library is made of: tracks, albums, artists, and what's over them.
-import { count, h } from '/ext-ui.js';
+// What the library is made of: rows, albums, and what's over them.
+import * as ui from '/ext-ui.js';
 import { coverBox } from './covers.js';
-import { dots, enqueue, fail, icon, play, playNext, playRandom, time } from './music.js';
+import { dots, enqueue, fail, icon, notify, play, playNext, playRandom, time } from './music.js';
+import { inBar, mainInBar, setMain } from './view.js';
 
+const { count, h } = ui;
 const S = window.sanctum;
 
-export const note = (text) => h('p', { class: 'dim pad' }, text);
+/** Where a menu's "Go to album" and "Go to artist" lead: set by library.js. */
+export const go = { album: null, artist: null };
+
+export const note = (text, ...more) => h('div', { class: 'none' }, h('p', null, text), more);
 
 /** A button with an icon and words. */
 export const button = (iconName, text, onclick, props = {}) =>
-	h('button', { type: 'button', onclick, ...props }, icon(iconName, 14), h('span', null, text));
+	h('button', { type: 'button', onclick, ...props }, icon(iconName, 16), h('span', null, text));
 
 export const iconButton = (iconName, title, label, onclick, props = {}) =>
 	h(
@@ -38,25 +43,106 @@ export function starButton(item, kind) {
 	return b;
 }
 
-/** One track: a press plays it, with buttons (`actions`) at its end. */
-export const songRow = (song, { lead, sub, dataset, onclick }, ...actions) =>
-	h(
+/** A menu for a row or a tile: right-click it, or hold it on touch screens. */
+const giveMenu = (el, name, items) => {
+	const all = () => [{ heading: name }, ...items()];
+	if (ui.holdMenu) ui.holdMenu(el, name, all);
+	else if (ui.menu) el.addEventListener('contextmenu', (e) => ui.menu(e, name, all()));
+	return el;
+};
+
+/**
+ * One thing in a list: a press anywhere on it opens or plays it. `lead` is its picture or number,
+ * `sub` the line under its name, `acts` the icons under the mouse, `end` what stands at its right
+ * end and `menu()` what's in its ⋯.
+ */
+export function row({ lead, name, sub, acts, star, end, menu, onclick, title, cls = '', dataset }) {
+	const li = h(
 		'li',
-		{ class: 'song', dataset },
+		{ class: `item ${sub ? '' : 'one'} ${cls}`, dataset },
+		lead,
 		h(
 			'button',
-			{ type: 'button', class: 'song-main', title: `Play ${song.title}`, onclick },
-			lead,
-			h(
-				'span',
-				{ class: 'song-text' },
-				h('span', { class: 'song-title' }, song.title),
-				h('span', { class: 'song-sub dim' }, sub || null)
-			),
-			h('span', { class: 'dur dim' }, song.duration ? time(song.duration) : '')
+			{ type: 'button', class: 'go', title, onclick },
+			h('span', { class: 'item-name' }, name),
+			sub && h('span', { class: 'item-sub' }, sub)
 		),
-		h('span', { class: 'song-acts' }, actions)
+		acts && h('span', { class: 'acts' }, acts),
+		star,
+		end && h('span', { class: 'end' }, end),
+		menu &&
+			ui.menu &&
+			h(
+				'button',
+				{
+					type: 'button',
+					class: 'icon small dots',
+					title: 'More',
+					'aria-label': `More for ${name}`,
+					'aria-haspopup': 'menu',
+					onclick: (e) => ui.menu(e, name, menu())
+				},
+				icon('more', 16)
+			)
 	);
+	return menu ? giveMenu(li, name, menu) : li;
+}
+
+/** Rows as a list, more of them as you scroll to its end. */
+export function list(items, make, { tag = 'ul', atOnce = 100 } = {}) {
+	let at = 0;
+	const next = () => items.slice(at, (at += atOnce)).map((item, i) => make(item, at - atOnce + i));
+	return growing(h(tag, { class: 'list' }, next()), next, items.length > atOnce);
+}
+/** `next()` gives more to put at the end of `el`, or nothing when there is no more. */
+export function growing(el, next, more = true) {
+	if (!more) return el;
+	const end = h('div');
+	const watch = new IntersectionObserver(
+		async ([{ isIntersecting }]) => {
+			if (!isIntersecting) return;
+			watch.unobserve(end);
+			const kids = await next();
+			el.append(...kids);
+			if (kids.length) watch.observe(end);
+		},
+		{ rootMargin: '600px' }
+	);
+	watch.observe(end);
+	return [el, end];
+}
+
+/** What a track's menu holds everywhere; `star` is its star button. */
+export const songMenu = (song, star) => [
+	{ label: song.starred ? 'Unstar' : 'Star', run: () => star.click() },
+	(song.albumId || song.artistId) && '-',
+	song.albumId && {
+		label: 'Go to album',
+		run: () => go.album({ id: song.albumId, name: song.album })
+	},
+	song.artistId && {
+		label: 'Go to artist',
+		run: () => go.artist({ id: song.artistId, name: song.artist })
+	}
+];
+
+/** One track. */
+export function songRow(song, { lead, sub, dataset, onclick, acts, menu }) {
+	const star = starButton(song, 'song');
+	return row({
+		cls: 'song',
+		lead,
+		name: song.title,
+		sub,
+		dataset,
+		title: `Play ${song.title}`,
+		onclick,
+		acts,
+		star,
+		end: song.duration ? time(song.duration) : '',
+		menu: () => [...menu, '-', ...songMenu(song, star)]
+	});
+}
 
 /**
  * Tracks that play from the one you press. Each has its cover (covers), or its number on the
@@ -65,122 +151,150 @@ export const songRow = (song, { lead, sub, dataset, onclick }, ...actions) =>
 export function songList(songs, { covers, inOrder, hideArtist, showAlbum } = {}) {
 	if (!songs.length) return note('No tracks.');
 	const number = (song, i) =>
-		h('span', { class: 'num dim' }, String((!inOrder && song.track) || i + 1));
-	return h(
-		'ol',
-		{ class: 'songs' },
-		songs.map((song, i) =>
-			songRow(
-				song,
-				{
-					lead: covers ? coverBox(song.cover, 'tiny', 80) : number(song, i),
+		h('span', { class: 'num' }, String((!inOrder && song.track) || i + 1));
+	return [
+		list(
+			songs,
+			(song, i) => {
+				const next = () => playNext([song]);
+				const add = () => enqueue([song], 'Added to the queue');
+				return songRow(song, {
+					lead: covers ? coverBox(song.cover, 'tiny', 96) : number(song, i),
 					sub: dots(!hideArtist && song.artist, showAlbum && song.album),
 					dataset: { id: song.id },
-					onclick: () => play(songs, i)
-				},
-				iconButton('playNext', 'Play next', `Play ${song.title} next`, () => playNext([song])),
-				iconButton('plus', 'Add to queue', `Add ${song.title} to the queue`, () =>
-					enqueue([song], 'Added to the queue')
-				),
-				starButton(song, 'song')
-			)
+					onclick: () => play(songs, i),
+					acts: [
+						iconButton('playNext', 'Play next', `Play ${song.title} next`, next),
+						iconButton('plus', 'Add to queue', `Add ${song.title} to the queue`, add)
+					],
+					menu: [
+						{ label: 'Play next', run: next },
+						{ label: 'Add to queue', run: add }
+					]
+				});
+			},
+			{ tag: 'ol' }
+		),
+		h('p', { class: 'hold-hint' }, 'Hold a track to queue it or star it.')
+	];
+}
+
+const shuffled = (songs) =>
+	play(songs, Math.floor(Math.random() * songs.length), { shuffle: true });
+const queueAll = (songs) => enqueue(songs, `Added ${count(songs.length, 'track')}`);
+
+/**
+ * What to do with all of a list's tracks, `name`d for its tooltips. Play is the page's main
+ * button: in Sanctum's bar on desktop, else the first one here.
+ */
+export function playBar(songs, name, star) {
+	const disabled = !songs.length;
+	setMain({ label: 'Play', title: `Play ${name}`.slice(0, 80), disabled }, () => play(songs));
+	// Only their icons on phones.
+	const short = (iconName, text, run) =>
+		button(iconName, text, run, { class: 'short', title: text, 'aria-label': text, disabled });
+	return h(
+		'div',
+		{ class: 'playbar' },
+		!mainInBar() && button('play', 'Play', () => play(songs), { class: 'primary', disabled }),
+		button('shuffle', 'Shuffle', () => shuffled(songs), { disabled }),
+		short('playNext', 'Play next', () => playNext(songs)),
+		short('plus', 'Add to queue', () => queueAll(songs)),
+		star
+	);
+}
+
+/** A random mix of one genre, or of everything: the main button of its page. */
+export function mixBar(title, genre) {
+	setMain({ label: 'Random mix', title }, () => playRandom(genre));
+	return (
+		!mainInBar() &&
+		h(
+			'div',
+			{ class: 'playbar' },
+			button('shuffle', 'Random mix', () => playRandom(genre), { class: 'primary' })
 		)
 	);
 }
 
-/** What to do with all of a list's tracks. */
-export function playBar(songs) {
-	const disabled = !songs.length;
-	const shuffled = () => play(songs, Math.floor(Math.random() * songs.length), { shuffle: true });
-	const add = () => enqueue(songs, `Added ${count(songs.length, 'track')}`);
-	return h(
-		'div',
-		{ class: 'playbar' },
-		button('play', 'Play', () => play(songs), { class: 'primary', disabled }),
-		button('shuffle', 'Shuffle', shuffled, { disabled }),
-		// Only their icons on phones.
-		button('playNext', 'Play next', () => playNext(songs), {
-			class: 'short',
-			title: 'Play next',
-			'aria-label': 'Play next',
-			disabled
-		}),
-		button('plus', 'Add to queue', add, {
-			class: 'short',
-			title: 'Add to queue',
-			'aria-label': 'Add to queue',
-			disabled
-		})
-	);
-}
+/** Play, Shuffle and so on for something whose tracks are fetched first. */
+export const listMenu = (tracks) => {
+	const then = (run) => () =>
+		tracks().then((songs) => (songs.length ? run(songs) : notify('No tracks there')), fail);
+	return [
+		{ label: 'Play', run: then((songs) => play(songs)) },
+		{ label: 'Shuffle', run: then(shuffled) },
+		{ label: 'Play next', run: then(playNext) },
+		{ label: 'Add to queue', run: then(queueAll) }
+	];
+};
+const starItem = (item, kind) => ({
+	label: item.starred ? 'Unstar' : 'Star',
+	run: () =>
+		S.music.star(item.id, !item.starred, kind).then(({ starred }) => {
+			item.starred = starred;
+			notify(`${starred ? 'Starred' : 'Unstarred'} ${item.name}`);
+		}, fail)
+});
 
-export const randomMix = (text, genre, props) =>
-	button('shuffle', text, () => playRandom(genre), props);
-
-/** open(album) runs when one is pressed. */
-export const albumGrid = (albums, open, empty = 'No albums.') =>
-	albums.length
-		? h(
-				'ul',
-				{ class: 'grid' },
-				albums.map((a) =>
-					h(
-						'li',
-						null,
-						h(
-							'button',
-							{
-								type: 'button',
-								class: 'tile',
-								title: dots(a.name, a.artist),
-								onclick: () => open(a)
-							},
-							coverBox(a.cover, '', 300),
-							h('span', { class: 'tile-title' }, a.name),
-							h('span', { class: 'tile-sub dim' }, dots(a.artist, a.year))
-						)
-					)
+export const albumTile = (a) =>
+	giveMenu(
+		h(
+			'li',
+			null,
+			h(
+				'button',
+				{
+					type: 'button',
+					class: 'tile',
+					title: dots(a.name, a.artist),
+					onclick: () => go.album(a)
+				},
+				coverBox(a.cover, '', 300),
+				h('span', { class: 'tile-title' }, a.name),
+				h(
+					'span',
+					{ class: 'tile-sub' },
+					a.artist,
+					a.year > 0 && h('span', { class: 'year' }, `${a.artist && ' · '}${a.year}`)
 				)
 			)
-		: note(empty);
+		),
+		a.name,
+		() => [
+			...listMenu(async () => (await S.music.album(a.id)).tracks),
+			'-',
+			starItem(a, 'album'),
+			a.artistId && {
+				label: 'Go to artist',
+				run: () => go.artist({ id: a.artistId, name: a.artist })
+			}
+		]
+	);
+export const albumGrid = (albums) => h('ul', { class: 'grid' }, albums.map(albumTile));
 
-/** Rows to open: { name, meta, cover }; cover left out: no picture. */
-export const rowList = (items, describe, open, empty) =>
-	items.length
-		? h(
-				'ul',
-				{ class: 'rows' },
-				items.map((item) => {
-					const { name, meta, cover } = describe(item);
-					return h(
-						'li',
-						null,
-						h(
-							'button',
-							{ type: 'button', class: 'row', onclick: () => open(item) },
-							cover,
-							h('span', { class: 'row-title' }, name),
-							h('span', { class: 'dim' }, meta)
-						)
-					);
-				})
-			)
-		: note(empty);
-
-export const artistList = (artists, open, empty = 'No artists.') =>
-	rowList(
-		artists,
-		(a) => ({
+export const artistList = (artists) =>
+	list(artists, (a) =>
+		row({
+			lead: coverBox(a.cover, 'tiny round', 96),
 			name: a.name,
-			meta: a.albums ? count(a.albums, 'album') : '',
-			cover: coverBox(a.cover, 'tiny round', 80)
-		}),
-		open,
-		empty
+			sub: a.albums ? count(a.albums, 'album') : 'Artist',
+			onclick: () => go.artist(a),
+			menu: () => [
+				{
+					label: 'Play top tracks',
+					run: () =>
+						S.music
+							.topSongs(a.name, 50)
+							.then((songs) => (songs.length ? play(songs) : notify('No top tracks yet')), fail)
+				},
+				starItem(a, 'artist')
+			]
+		})
 	);
 
-/** The top of an album's, artist's, playlist's or genre's page. */
-export const header = ({ title, sub, cover, actions }) =>
+/** The top of an album's, artist's, playlist's or genre's page: the bar has said its name. */
+export const header = ({ title, sub, cover, bar }) =>
 	h(
 		'div',
 		{ class: 'head' },
@@ -188,8 +302,9 @@ export const header = ({ title, sub, cover, actions }) =>
 		h(
 			'div',
 			{ class: 'head-text' },
-			h('h2', null, title),
-			sub && h('p', { class: 'dim' }, sub),
-			actions && h('div', { class: 'head-acts' }, actions)
-		)
+			// In a bar, only what's too long for it.
+			(!inBar || title.length > (mainInBar() ? 40 : 24)) && h('h2', null, title),
+			sub && h('p', { class: 'dim' }, sub)
+		),
+		bar
 	);

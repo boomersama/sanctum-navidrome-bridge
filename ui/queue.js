@@ -28,11 +28,12 @@ export async function showQueue() {
 			return [
 				h(
 					'div',
-					{ class: 'pad tools' },
+					{ class: 'tools' },
 					h('span', { class: 'dim' }, dots(count(queue.length, 'track'), time(total))),
 					clear
 				),
-				h('ol', { class: 'songs' }, queue.map(row))
+				h('ol', { class: 'list' }, queue.map(row)),
+				h('p', { class: 'hold-hint' }, 'Hold a track to move it or take it out.')
 			];
 		},
 		{ loading: null }
@@ -41,21 +42,29 @@ export async function showQueue() {
 }
 
 function row(song, i, { length }) {
+	const last = i === length - 1;
 	const move = (to) => control('move', { from: i, to });
-	return songRow(
-		song,
-		{
-			lead: coverBox(song.cover, 'tiny', 80),
-			sub: dots(song.artist, song.album),
-			dataset: { place: String(i) },
-			onclick: () => control('jump', i)
-		},
-		iconButton('up', 'Move up', `Move ${song.title} up`, () => move(i - 1), { disabled: i === 0 }),
-		iconButton('down', 'Move down', `Move ${song.title} down`, () => move(i + 1), {
-			disabled: i === length - 1
-		}),
-		iconButton('x', 'Remove from the queue', `Remove ${song.title} from the queue`, () =>
-			control('remove', i)
-		)
-	);
+	const drop = () => control('remove', i);
+	const now = player.now.index;
+	const next = i < now ? now : now + 1;
+	return songRow(song, {
+		lead: coverBox(song.cover, 'tiny', 96),
+		sub: dots(song.artist, song.album),
+		dataset: { place: String(i) },
+		onclick: () => control('jump', i),
+		acts: [
+			iconButton('up', 'Move up', `Move ${song.title} up`, () => move(i - 1), { disabled: !i }),
+			iconButton('down', 'Move down', `Move ${song.title} down`, () => move(i + 1), {
+				disabled: last
+			}),
+			iconButton('x', 'Remove from the queue', `Remove ${song.title} from the queue`, drop)
+		],
+		menu: [
+			{ label: 'Play next', disabled: i === now || i === next, run: () => move(next) },
+			{ label: 'Move up', disabled: !i, run: () => move(i - 1) },
+			{ label: 'Move down', disabled: last, run: () => move(i + 1) },
+			{ label: 'Move to the end', disabled: last, run: () => move(length - 1) },
+			{ label: 'Remove from the queue', run: drop }
+		]
+	});
 }

@@ -52,11 +52,17 @@ const PATHS = {
 	down: 'M12 5v14M6 13l6 6 6-6',
 	x: 'M6 6l12 12M18 6L6 18',
 	playNext: 'M4 6h10M4 12h10M4 18h6M17 14v8M13 18h8',
+	more: 'M5 12h.01M12 12h.01M19 12h.01',
+	open: 'M6 15l6-6 6 6',
 	sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4'
 };
 const FILLED = ['play', 'pause', 'next', 'prev'];
 export const icon = (name, size = 18) =>
-	pathIcon(PATHS[name], { size, stroke: 1.8, filled: FILLED.includes(name) });
+	pathIcon(PATHS[name], {
+		size,
+		stroke: name === 'more' ? 2.6 : 1.8,
+		filled: FILLED.includes(name)
+	});
 
 /** "Artist · Album · 3:05", without the parts that aren't there. */
 export const dots = (...parts) => parts.filter(Boolean).join(' · ');

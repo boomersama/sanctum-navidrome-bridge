@@ -1,18 +1,24 @@
 // The library's tabs and the pages in them.
 import { count, debounce, fill, h } from '/ext-ui.js';
 import { coverBox } from './covers.js';
-import { dots, time } from './music.js';
+import { dots, fail, playRandom, time } from './music.js';
 import {
 	albumGrid,
+	albumTile,
 	artistList,
+	go,
+	growing,
 	header,
+	list,
+	listMenu,
+	mixBar,
 	note,
 	playBar,
-	randomMix,
-	rowList,
+	row,
 	songList,
 	starButton
 } from './parts.js';
+import { changeOption } from './player.js';
 import { showQueue } from './queue.js';
 import {
 	backButton,
@@ -23,18 +29,20 @@ import {
 	load,
 	openPage,
 	openTab,
+	pressMain,
 	put
 } from './view.js';
 
 const S = window.sanctum;
 
-const openAlbum = ({ id, name }) => openPage(name || 'Album', () => showAlbum(id));
-const openArtist = ({ id, name }) => openPage(name || 'Artist', () => showArtist(id));
-const pad = (...kids) => h('div', { class: 'pad' }, kids);
+go.album = ({ id, name }) => openPage(name || 'Album', () => showAlbum(id));
+go.artist = ({ id, name }) => openPage(name || 'Artist', () => showArtist(id));
 const h3 = (text) => h('h3', null, text);
 const bigCover = (id) => coverBox(id, 'mid', 300);
 /** Tracks of different albums. */
 const mixedList = (songs) => songList(songs, { covers: true, showAlbum: true });
+const grid = (albums, empty) => (albums.length ? albumGrid(albums) : note(empty));
+const artistRows = (artists, empty) => (artists.length ? artistList(artists) : note(empty));
 
 const searchBox = (label, value, oninput) =>
 	h('input', {
@@ -99,12 +107,16 @@ function showSearch() {
 		void load(
 			async () => q && S.music.search(q, { size: 40 }),
 			(found) => {
-				if (!found) return note('Type to search your library.');
+				if (!found) return note('Type to search your library');
 				const { artists, albums, songs } = found;
-				if (!artists.length && !albums.length && !songs.length) return note('Nothing found.');
+				if (!artists.length && !albums.length && !songs.length)
+					return note(
+						`No music matches ${q}`,
+						inBar && h('button', { type: 'button', onclick: clearFilter }, 'Clear filter')
+					);
 				return [
-					artists.length > 0 && [h3('Artists'), artistList(artists, openArtist)],
-					albums.length > 0 && [h3('Albums'), albumGrid(albums, openAlbum)],
+					artists.length > 0 && [h3('Artists'), artistList(artists)],
+					albums.length > 0 && [h3('Albums'), albumGrid(albums)],
 					songs.length > 0 && [h3('Tracks'), mixedList(songs)]
 				];
 			},
@@ -131,26 +143,34 @@ function showSearch() {
 
 const ALBUMS_AT_ONCE = 60;
 function showAlbums() {
-	let albums = [];
 	const box = h('div');
-	const more = h('button', { type: 'button', class: 'more', onclick: () => fetchMore() }, 'More');
-	const fetchMore = async (loading = null) => {
-		more.disabled = true;
-		await load(
-			() => S.music.albums(orderOf('albums'), { size: ALBUMS_AT_ONCE, offset: albums.length }),
-			(list) => {
-				albums = [...albums, ...list];
-				more.hidden = list.length < ALBUMS_AT_ONCE;
-				return albumGrid(albums, openAlbum, 'No albums yet.');
-			},
-			{ box, loading }
-		);
-		more.disabled = false;
+	/** The albums that are there. Random ones can come twice. */
+	let seen;
+	let at;
+	const fetch = async () => {
+		const found = await S.music.albums(orderOf('albums'), { size: ALBUMS_AT_ONCE, offset: at });
+		at += ALBUMS_AT_ONCE;
+		const fresh = found.filter((a) => !seen.has(a.id));
+		for (const a of fresh) seen.add(a.id);
+		return { fresh, more: found.length === ALBUMS_AT_ONCE };
 	};
-	const restart = () => {
-		albums = [];
-		more.hidden = true;
-		void fetchMore('Loading…');
+	const start = () => {
+		seen = new Set();
+		at = 0;
+		void load(
+			fetch,
+			({ fresh, more }) => {
+				if (!fresh.length) return note('No albums yet. Add music in Navidrome.');
+				const next = async () => {
+					if (!more) return [];
+					const page = await fetch().catch((e) => (fail(e), { fresh: [] }));
+					more = page.more;
+					return page.fresh.map(albumTile);
+				};
+				return growing(albumGrid(fresh), next, more);
+			},
+			{ box }
+		);
 	};
 	const select = h(
 		'select',
@@ -159,13 +179,13 @@ function showAlbums() {
 			value: orderOf('albums'),
 			onchange() {
 				setOrder('albums', select.value);
-				restart();
+				start();
 			}
 		},
 		Object.entries(ORDERS.albums).map(([value, text]) => h('option', { value }, text))
 	);
-	put(!inBar && h('div', { class: 'pad tools' }, select), box, pad(more));
-	restart();
+	put(!inBar && h('div', { class: 'tools' }, select), box);
+	start();
 }
 
 const showAlbum = (id) =>
@@ -173,20 +193,27 @@ const showAlbum = (id) =>
 		() => S.music.album(id),
 		(a) => {
 			const songs = a.tracks;
-			const toArtist = h(
-				'button',
-				{ type: 'button', class: 'link', onclick: () => openArtist({ id: a.artistId, name: a.artist }) },
-				'Go to artist'
-			);
+			const artist = a.artistId
+				? h(
+						'button',
+						{
+							type: 'button',
+							class: 'link',
+							title: 'Go to artist',
+							onclick: () => go.artist({ id: a.artistId, name: a.artist })
+						},
+						a.artist
+					)
+				: a.artist;
+			const facts = dots(a.year, count(songs.length, 'track'), a.duration && time(a.duration));
 			return [
 				backButton(),
 				header({
 					title: a.name,
-					sub: dots(a.artist, a.year, count(songs.length, 'track'), a.duration && time(a.duration)),
+					sub: [artist, a.artist && ' · ', facts],
 					cover: bigCover(a.cover),
-					actions: [a.artistId && toArtist, starButton(a, 'album')]
+					bar: playBar(songs, a.name, starButton(a, 'album'))
 				}),
-				playBar(songs),
 				songList(songs, {
 					hideArtist: !songs.some((s) => s.artist && s.artist !== a.artist),
 					// Two discs both have a track 1.
@@ -198,11 +225,11 @@ const showAlbum = (id) =>
 
 // ------------------------------------------------------------------ artists
 
-const ARTISTS_SHOWN = 400;
 let artistFilter = '';
 const showArtists = () =>
 	load(S.music.artists, (found) => {
 		const artists = sorted('artists', found);
+		if (inBar) return artistRows(artists, 'No artists yet. Add music in Navidrome.');
 		const box = h('div');
 		const input = searchBox('Filter artists', artistFilter, () => {
 			artistFilter = input.value;
@@ -211,19 +238,10 @@ const showArtists = () =>
 		const draw = () => {
 			const f = artistFilter.trim().toLowerCase();
 			const hits = artists.filter((a) => a.name.toLowerCase().includes(f));
-			fill(
-				box,
-				artistList(
-					hits.slice(0, ARTISTS_SHOWN),
-					openArtist,
-					f ? 'No artist matches.' : 'No artists.'
-				),
-				hits.length > ARTISTS_SHOWN &&
-					note(`${hits.length - ARTISTS_SHOWN} more: filter to find them.`)
-			);
+			fill(box, artistRows(hits, f ? `No artists match ${f}` : 'No artists yet'));
 		};
 		draw();
-		return [!inBar && h('div', { class: 'pad sticky' }, input), box];
+		return [h('div', { class: 'tools sticky' }, input), box];
 	});
 
 const showArtist = (id) =>
@@ -232,37 +250,44 @@ const showArtist = (id) =>
 			const artist = await S.music.artist(id);
 			return { artist, top: await S.music.topSongs(artist.name, 10).catch(() => []) };
 		},
-		({ artist, top }) => [
-			backButton(),
-			header({
-				title: artist.name,
-				sub: count(artist.albumList.length, 'album'),
-				cover: bigCover(artist.cover),
-				actions: starButton(artist, 'artist')
-			}),
-			top.length > 0 && [
-				h3('Top tracks'),
-				songList(top, { covers: true, hideArtist: true, showAlbum: true })
-			],
-			h3('Albums'),
-			albumGrid(artist.albumList, openAlbum)
-		]
+		({ artist, top }) => {
+			const star = starButton(artist, 'artist');
+			return [
+				backButton(),
+				header({
+					title: artist.name,
+					sub: count(artist.albumList.length, 'album'),
+					cover: bigCover(artist.cover),
+					bar: top.length
+						? playBar(top, `the top tracks of ${artist.name}`, star)
+						: h('div', { class: 'playbar' }, star)
+				}),
+				top.length > 0 && [
+					h3('Top tracks'),
+					songList(top, { covers: true, hideArtist: true, showAlbum: true })
+				],
+				h3('Albums'),
+				grid(artist.albumList, 'No albums')
+			];
+		}
 	);
 
 // ------------------------------------------------------------------ playlists, stars, genres
 
+const tracksOf = async (id) => (await S.music.playlist(id)).tracks;
 const showPlaylists = () =>
-	load(S.music.playlists, (list) =>
-		rowList(
-			sorted('playlists', list),
-			(p) => ({
-				name: p.name,
-				meta: dots(count(p.songs, 'track'), p.duration && time(p.duration)),
-				cover: coverBox(p.cover, 'tiny', 80)
-			}),
-			({ id, name }) => openPage(name || 'Playlist', () => showPlaylist(id)),
-			'No playlists. Make them in Navidrome.'
-		)
+	load(S.music.playlists, (found) =>
+		found.length
+			? list(sorted('playlists', found), (p) =>
+					row({
+						lead: coverBox(p.cover, 'tiny', 96),
+						name: p.name,
+						sub: dots(count(p.songs, 'track'), p.duration && time(p.duration)),
+						onclick: () => openPage(p.name || 'Playlist', () => showPlaylist(p.id)),
+						menu: () => listMenu(() => tracksOf(p.id))
+					})
+				)
+			: note('No playlists yet. Make them in Navidrome.')
 	);
 
 const showPlaylist = (id) =>
@@ -273,37 +298,47 @@ const showPlaylist = (id) =>
 			header({
 				title: p.name,
 				sub: dots(count(p.tracks.length, 'track'), p.duration && time(p.duration)),
-				cover: bigCover(p.cover)
+				cover: bigCover(p.cover),
+				bar: playBar(p.tracks, p.name)
 			}),
-			playBar(p.tracks),
 			mixedList(p.tracks)
 		]
 	);
 
 const showStarred = () =>
 	load(S.music.starred, (found) => {
-		const [songs, albums, artists] = [found.songs, found.albums, found.artists].map((list) =>
-			sorted('starred', list)
+		const [songs, albums, artists] = [found.songs, found.albums, found.artists].map((x) =>
+			sorted('starred', x)
 		);
 		return songs.length || albums.length || artists.length
 			? [
-					songs.length > 0 && [h3('Tracks'), playBar(songs), mixedList(songs)],
-					albums.length > 0 && [h3('Albums'), albumGrid(albums, openAlbum)],
-					artists.length > 0 && [h3('Artists'), artistList(artists, openArtist)]
+					songs.length > 0 && [
+						h3('Tracks'),
+						playBar(songs, 'your starred tracks'),
+						mixedList(songs)
+					],
+					albums.length > 0 && [h3('Albums'), albumGrid(albums)],
+					artists.length > 0 && [h3('Artists'), artistList(artists)]
 				]
-			: note('Nothing starred yet. Use the star next to a track, album or artist.');
+			: note('Nothing starred yet. Star a track, an album or an artist and it shows here.');
 	});
 
 const showGenres = () =>
-	load(S.music.genres, (genres) => [
-		pad(randomMix('Random mix of everything')),
-		rowList(
-			sorted('genres', genres),
-			(g) => ({ name: g.name, meta: count(g.songs, 'track') }),
-			({ name }) => openPage(name, () => showGenre(name)),
-			'No genres.'
-		)
-	]);
+	load(S.music.genres, (genres) =>
+		genres.length
+			? [
+					mixBar('A random mix of everything'),
+					list(sorted('genres', genres), ({ name, songs }) =>
+						row({
+							name,
+							end: count(songs, 'track'),
+							onclick: () => openPage(name, () => showGenre(name)),
+							menu: () => [{ label: 'Random mix', run: () => playRandom(name) }]
+						})
+					)
+				]
+			: note('No genres yet. Navidrome reads them from your files.')
+	);
 
 const GENRE_SONGS = 300;
 const showGenre = (name) =>
@@ -315,9 +350,9 @@ const showGenre = (name) =>
 				title: name,
 				sub:
 					count(songs.length, 'track') +
-					(songs.length >= GENRE_SONGS ? ` (first ${GENRE_SONGS})` : '')
+					(songs.length >= GENRE_SONGS ? ` (first ${GENRE_SONGS})` : ''),
+				bar: mixBar(`A random mix of ${name}`.slice(0, 80), name)
 			}),
-			h('div', { class: 'playbar' }, randomMix('Random mix', name, { class: 'primary' })),
 			mixedList(songs)
 		]
 	);
@@ -367,6 +402,10 @@ function endSearch() {
 	query = '';
 	bar({ filter: { what: 'your music', words: '' } });
 }
+function clearFilter() {
+	endSearch();
+	setTab(tab);
+}
 
 function setTab(name) {
 	tab = name;
@@ -389,14 +428,16 @@ export async function startLibrary() {
 		followPages(showBar);
 		const search = debounce(() => setTab(tab), 300);
 		S.on('page', (e) => {
-			if (e.tab) {
+			if (e.main) pressMain();
+			else if (e.tab) {
 				endSearch();
 				pick(e.tab);
 			} else if (e.sort) {
 				endSearch();
 				setOrder(tab, e.sort);
 				setTab(tab);
-			} else if (e.back) goBack();
+			} else if (e.more) changeOption(e);
+			else if (e.back) goBack();
 			else if (e.filter !== undefined) {
 				query = e.filter;
 				search();

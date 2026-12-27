@@ -12,7 +12,8 @@
 
 		<!-- The plugin's page: player and library -->
 		<div id="app" class="app" hidden>
-			<section class="now" aria-label="Now playing">
+			<div id="np-scrim" class="np-scrim"></div>
+			<section id="now" class="now" aria-label="Now playing">
 				<div class="np-main">
 					<div id="np-cover" class="cover big" aria-hidden="true"></div>
 					<div class="np-text">
@@ -28,6 +29,8 @@
 						aria-label="Star in Navidrome"
 						hidden
 					></button>
+					<!-- On phones the player is docked at the bottom, and this opens it. -->
+					<button id="np-open" class="icon np-open" type="button" aria-controls="now"></button>
 				</div>
 				<div class="np-controls">
 					<button
@@ -82,23 +85,11 @@
 				<div class="np-opts" id="opts">
 					<label class="opt">
 						<span class="dim">Play on</span>
-						<select id="output">
-							<option value="device">This device</option>
-							<option value="server">Navidrome's speakers</option>
-						</select>
+						<select id="output"></select>
 					</label>
 					<label class="opt" id="quality-box">
 						<span class="dim">Quality</span>
-						<select id="bitrate">
-							<option value="0">Original</option>
-							<option value="320">320 kbps</option>
-							<option value="256">256 kbps</option>
-							<option value="192">192 kbps</option>
-							<option value="160">160 kbps</option>
-							<option value="128">128 kbps</option>
-							<option value="96">96 kbps</option>
-							<option value="64">64 kbps</option>
-						</select>
+						<select id="bitrate"></select>
 					</label>
 					<label
 						class="check"

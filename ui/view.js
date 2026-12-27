@@ -15,6 +15,17 @@ export const inBar = S.view === 'page' && !!ui.bar && !!S.ui.page;
 export const bar = (change) => inBar && ui.bar(change);
 document.body.classList.toggle('paged', inBar);
 
+const root = document.documentElement;
+/** On phones the player is what's docked at the bottom, so there Play stays in the page. */
+export const mainInBar = () => inBar && !root.hasAttribute('data-narrow');
+let press = () => {};
+/** The page's main button in Sanctum's bar, and what it does; null for none. */
+export function setMain(main, run = () => {}) {
+	press = run;
+	bar({ main: mainInBar() ? main : null });
+}
+export const pressMain = () => press();
+
 /** Pages opened over the tab's own, the latest last: { page, name }. */
 let stack = [];
 let showTab = () => {};
@@ -24,6 +35,7 @@ let onmove = () => {};
 /** onmove(name) runs when another page shows, with the name of one opened over a tab's. */
 export const followPages = (run) => (onmove = run);
 function show() {
+	setMain(null);
 	onmove(stack.at(-1)?.name ?? '');
 	(stack.at(-1)?.page ?? showTab)();
 }
@@ -34,6 +46,7 @@ export function openTab(page) {
 	showTab = page;
 	stack = [];
 	show();
+	toTop();
 }
 /** Open a page over this one. */
 export function openPage(name, page) {
@@ -59,6 +72,10 @@ export const backButton = () =>
 		)
 	);
 
+// A phone turned on its side, or split view: the other layout has its buttons elsewhere.
+if (inBar)
+	new MutationObserver(show).observe(root, { attributes: true, attributeFilter: ['data-narrow'] });
+
 export function put(...kids) {
 	fill(el, kids);
 	markPlaying();
@@ -70,7 +87,7 @@ export function put(...kids) {
  */
 export async function load(fetch, render, { box = el, loading = 'Loading…' } = {}) {
 	const mine = ++latest;
-	if (loading) fill(box, note(loading));
+	if (loading) fill(box, h('p', { class: 'dim wait' }, loading));
 	let kids;
 	try {
 		const data = await fetch();
@@ -88,11 +105,9 @@ export async function load(fetch, render, { box = el, loading = 'Loading…' } =
 function errorNote(e) {
 	const text = errorText(e);
 	if (!/set up your navidrome/i.test(text))
-		return h('div', { class: 'pad' }, h('p', { class: 'error' }, text));
-	return h(
-		'div',
-		{ class: 'pad' },
-		h('p', { class: 'dim' }, 'Your library shows here once your Navidrome server is set up.'),
+		return note(text, h('button', { type: 'button', onclick: show }, 'Try again'));
+	return note(
+		'Your library shows here once your Navidrome server is set up.',
 		// On its own page, Sanctum has the button for that at the top.
 		S.view !== 'page' &&
 			h(

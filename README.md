@@ -1,9 +1,10 @@
-# Navidrome Bridge
+# Navidrome
 
 A plugin for Sanctum that plays music from your [Navidrome](https://www.navidrome.org) server while you chat, and lets characters know what's playing. Sanctum doesn't include it: you install it from this repository.
 
 - A **Music** panel in every chat, and a **Navidrome** page in the menu: search, albums, artists, playlists, starred, genres and the queue.
-- The page's filter searches your whole library. Next to it, sort albums, artists, playlists, stars and genres, each tab with its own order (needs Sanctum from 27 December 2026 or newer).
+- The page's filter searches your whole library. Next to it, sort albums, artists, playlists, stars and genres, each tab with its own order. **Play on**, **Quality** and **Scrobble** are in the page's ⋯ (all of this needs Sanctum from 27 December 2026 or newer).
+- Every track, album, artist and playlist has a menu: play next, add to the queue, star, go to the album or artist. Press ⋯ or right-click on a computer, hold it on a phone.
 - Playback controls in the chat's top bar, with lock screen and headset controls. Music keeps playing while you move around Sanctum.
 - Plays on the device you're using, or on the speakers of the computer that Navidrome runs on.
 - Macros for prompts, and slash commands for the message box.
@@ -11,10 +12,10 @@ A plugin for Sanctum that plays music from your [Navidrome](https://www.navidrom
 ## Setup
 
 1. In Sanctum, open **Plugins**, paste `https://github.com/boomersama/sanctum-navidrome-bridge` and choose **Install from git**.
-2. Turn on **Navidrome Bridge** and approve what it asks for.
+2. Turn on **Navidrome** and approve what it asks for.
 3. Open its page, and fill in your server's address, username and password under **Navidrome server**.
 
-**Update** on the Plugins page gets the latest version. To play on Navidrome's own speakers, set `Jukebox.Enabled = true` in Navidrome's config and choose them under **Play on**.
+**Check for updates** on the Plugins page gets the latest version. Updating Sanctum doesn't. To play on Navidrome's own speakers, set `Jukebox.Enabled = true` in Navidrome's config and choose them under **Play on**.
 
 You can also put this folder in `data/plugins/installed/` yourself. It has to be called `navidrome` there.
 

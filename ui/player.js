@@ -1,13 +1,16 @@
 // Now playing, at the top of the page: the track, the controls and the playback options.
-import { $, debounce, fill } from '/ext-ui.js';
+import { $, debounce, fill, h } from '/ext-ui.js';
 import { showCover } from './covers.js';
-import { control, dots, fail, icon, player, time } from './music.js';
+import { control, dots, fail, icon, notify, player, time } from './music.js';
+import { bar, inBar, mainInBar } from './view.js';
 
 const S = window.sanctum;
 /** Fills a slider's track up to its value, in Sanctum's own look. */
 const paint = (id) => {
 	const { value, max } = $(id);
-	$(id).style.setProperty('--fill', `${(value / (max || 1)) * 100}%`);
+	const fill = `${(value / (max || 1)) * 100}%`;
+	$(id).style.setProperty('--fill', fill);
+	return fill;
 };
 const REPEAT = {
 	off: 'Repeat: off',
@@ -24,7 +27,68 @@ function setLabel(id, text) {
 /** You're moving the position: it doesn't follow the track until you let go. */
 let seeking = false;
 
+// What's set up once. On its own page that's in Sanctum's ⋯, elsewhere under the controls.
+const OUTPUTS = { device: 'This device', server: "Navidrome's speakers" };
+const RATES = [0, 320, 256, 192, 160, 128, 96, 64];
+const rateName = (n) => (n ? `${n} kbps` : 'Original');
+const parts = (names) => Object.entries(names).map(([id, label]) => ({ id, label }));
+let told = '';
+function tellOptions({ output, bitrate, scrobble }) {
+	const now = JSON.stringify([output, bitrate, scrobble]);
+	if (now === told) return;
+	told = now;
+	const quality = RATES.map((n) => ({ id: String(n), label: rateName(n) }));
+	bar({
+		more: [
+			{ id: 'output', label: 'Play on', options: parts(OUTPUTS), value: output },
+			...(output === 'server'
+				? []
+				: [{ id: 'bitrate', label: 'Quality', options: quality, value: String(bitrate) }]),
+			{ id: 'scrobble', label: 'Scrobble', on: !!scrobble }
+		]
+	});
+}
+/** One of them was used in ⋯. A Sanctum from before they had values there: the next one. */
+export function changeOption({ more, value, on }) {
+	const now = player.now;
+	const after = (all, x) => all[(all.indexOf(x) + 1) % all.length];
+	if (more === 'output') control('output', value ?? after(Object.keys(OUTPUTS), now.output));
+	else if (more === 'scrobble') control('scrobble', on ?? !now.scrobble);
+	else if (more === 'bitrate') {
+		const rate = value === undefined ? after(RATES, now.bitrate) : Number(value);
+		control('bitrate', rate);
+		if (value === undefined) notify(`Quality: ${rateName(rate)}`);
+	}
+}
+
+/** Phones: the docked player opens to all of it, over the page. */
+function openPlayer(open) {
+	document.body.classList.toggle('player-open', open);
+	$('np-open').setAttribute('aria-expanded', String(open));
+	const words = open ? 'Close the player' : 'Open the player';
+	$('np-open').setAttribute('aria-label', words);
+	$('np-open').title = words;
+}
+
 export function startPlayer() {
+	// Docked on phones: Sanctum shows its notices above it then.
+	if (inBar)
+		new ResizeObserver(() => bar({ foot: mainInBar() ? 0 : $('now').offsetHeight })).observe(
+			$('now')
+		);
+	setIcon('np-open', 'open', 20);
+	$('np-open').onclick = () => openPlayer(!document.body.classList.contains('player-open'));
+	$('np-scrim').onclick = () => openPlayer(false);
+	addEventListener('keydown', (e) => e.key === 'Escape' && openPlayer(false));
+	fill(
+		$('output'),
+		parts(OUTPUTS).map(({ id, label }) => h('option', { value: id }, label))
+	);
+	fill(
+		$('bitrate'),
+		RATES.map((n) => h('option', { value: String(n) }, rateName(n)))
+	);
+
 	for (const name of ['shuffle', 'prev', 'next', 'repeat']) setIcon(name, name);
 	setIcon('np-star', 'star');
 	setIcon('more', 'sliders');
@@ -103,10 +167,13 @@ export function renderPlayer() {
 		$('pos').textContent = time(s.position);
 	}
 	$('dur').textContent = time(duration);
-	paint('seek');
+	$('now').style.setProperty('--at', paint('seek'));
 
 	const server = s.output === 'server';
 	document.body.classList.toggle('out-server', server);
+	document.body.classList.toggle('idle', !s.length && !s.error);
+	if (!s.length) openPlayer(false);
+	if (inBar) tellOptions(s);
 	if (document.activeElement !== $('volume')) $('volume').value = String(s.volume);
 	paint('volume');
 	setIcon('mute', s.muted || s.volume === 0 ? 'muted' : 'speaker', 16);
