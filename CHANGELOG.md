@@ -1,0 +1,47 @@
+# Changelog
+
+What changed in the Navidrome plugin for Sanctum, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the version numbers follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+The versions up to 29 December 2026 were numbered afterwards, one for each day with changes. Before that, 1.0.0 was called 2.4.0.
+
+## Unreleased
+
+## 1.0.0 - 2026-12-29
+
+### Changed
+
+- First stable version, the same as 0.2.0.
+
+## 0.2.0 - 2026-12-26
+
+### Added
+
+- Sorting for albums, artists, playlists, stars and genres, each tab with its own order.
+- The page's filter searches the whole library, and on **Queue** what's in the queue.
+- Undo for clearing and shuffling the queue, taking a track out, and playing something over a queue you put together. Clearing asks first.
+- Every track, album, artist and playlist has a menu, with ⋯, a right-click or a held finger.
+- Albums and long lists load more as you scroll.
+
+### Changed
+
+- The page follows Sanctum's new design. On phones the player is docked at the bottom, and a tap opens all of it.
+- **Play on**, **Quality** and **Scrobble** are in the page's ⋯.
+- The plugin is called Navidrome, like its page.
+
+### Fixed
+
+- After a change to the queue the page stays where it is.
+
+## 0.1.0 - 2026-12-25
+
+### Added
+
+- The Navidrome plugin has a repository of its own. It came bundled with Sanctum before.
+- A **Music** panel in every chat and a **Navidrome** page: search, albums, artists, playlists, starred, genres and the queue.
+- Controls in the chat's top bar, on the lock screen and on a headset. Music plays on while you move around Sanctum.
+- Plays on the device you're using or on the server's own speakers.
+- Macros, so characters know what's playing, and slash commands that control the music.
+
+### Changed
+
+- **Breaking:** Macros and commands say track instead of song. `{{song}}` is `{{nowPlaying}}`, the old `{{nowPlaying}}` is `{{trackInfo}}`, `{{prevSong}}` and `{{nextSong}}` are `{{prevTrack}}` and `{{nextTrack}}`, and `/song` is `/track`.

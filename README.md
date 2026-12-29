@@ -60,7 +60,7 @@ Put names with spaces in double quotes: `/play artist="The Quiet Harbor"`.
 
 ## Development
 
-`manifest.json` describes the plugin, `server.js` fills the macros, and `ui/` holds its pages. There is nothing to build. These tests only need Node 22.7 or newer:
+`manifest.json` describes the plugin, `server.js` fills the macros, and `ui/` holds its pages. There is nothing to build. What changed in each version is in [CHANGELOG.md](CHANGELOG.md). These tests only need Node 22.7 or newer:
 
 ```sh
 node --test
