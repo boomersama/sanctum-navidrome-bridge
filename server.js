@@ -1,5 +1,5 @@
 // Navidrome: the server half. Fills the music macros before every reply, from what
-// Sanctum says is playing (c.music, with the "music" permission): track details that
+// Sanctum says is playing (c.music, with the "net.navidrome" permission): track details that
 // Sanctum's server looked up in Navidrome itself.
 //
 //   {{nowPlaying}}  {{nowPlaying::title}}  {{nowPlaying::album_artist}} …   the current track

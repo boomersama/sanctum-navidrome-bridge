@@ -48,7 +48,7 @@ function macros(music) {
 describe('manifest', () => {
 	it('asks for music, macros and its menu page, and nothing else', () => {
 		assert.equal(manifest.id, 'navidrome');
-		assert.deepEqual(manifest.permissions, ['music', 'prompt.inject', 'nav.page']);
+		assert.deepEqual(manifest.permissions, ['net.navidrome', 'prompt.inject', 'nav.page']);
 		assert.deepEqual(manifest.ui.slots, ['chat.toolbar', 'chat.panel']);
 	});
 

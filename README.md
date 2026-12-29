@@ -3,7 +3,7 @@
 A plugin for Sanctum that plays music from your [Navidrome](https://www.navidrome.org) server while you chat, and lets characters know what's playing. Sanctum doesn't include it: you install it from this repository.
 
 - A **Music** panel in every chat, and a **Navidrome** page in the menu: search, albums, artists, playlists, starred, genres and the queue.
-- The page's filter searches your whole library, and on **Queue** what's in the queue. Next to it, sort albums, artists, playlists, stars and genres, each tab with its own order. **Play on**, **Quality** and **Scrobble** are in the page's ⋯ (all of this needs Sanctum from 27 December 2026 or newer).
+- The page's filter searches your whole library, and on **Queue** what's in the queue. Next to it, sort albums, artists, playlists, stars and genres, each tab with its own order. **Play on**, **Quality** and **Scrobble** are in the page's ⋯.
 - Every track, album, artist and playlist has a menu: play next, add to the queue, star, go to the album or artist. Press ⋯ or right-click on a computer, hold it on a phone.
 - Clearing the queue asks first. That, taking a track out, shuffling, and playing something over a queue you put together can be undone for 8 seconds, like everywhere in Sanctum.
 - Playback controls in the chat's top bar, with lock screen and headset controls. Music keeps playing while you move around Sanctum.
@@ -12,7 +12,7 @@ A plugin for Sanctum that plays music from your [Navidrome](https://www.navidrom
 
 ## Setup
 
-1. In Sanctum, open **Plugins**, paste `https://github.com/boomersama/sanctum-navidrome-bridge` and choose **Install from git**.
+1. In Sanctum 0.17.0 or newer, open **Plugins**, paste `https://github.com/boomersama/sanctum-navidrome-bridge` and choose **Install from git**.
 2. Turn on **Navidrome** and approve what it asks for.
 3. Open its page, and fill in your server's address, username and password under **Navidrome server**.
 
@@ -48,14 +48,14 @@ A macro prints nothing when there is no such track, or when the track doesn't ha
 | `/seek [1:23\|+10\|-10]`              | Jump to a time in the track                                                                                                                        |
 | `/star`                               | Star the track in Navidrome, or unstar it                                                                                                          |
 
-Put names with spaces in double quotes: `/play artist="The Quiet Harbor"`.
+Put names with spaces in double quotes: `/play artist="The Quiet Harbor"`. When another plugin has a command of the same name, `/navidrome:play` always reaches this one.
 
 ## Privacy and security
 
 - The plugin never sees your server's address, your login or the audio. Sanctum draws the box where you type them, and Sanctum's own server talks to Navidrome.
 - Sanctum doesn't store your password. It keeps a login token for that one address in its data folder, and deletes it when you press **Forget** or remove the plugin.
 - The plugin's pages run in a sandbox without network access, like every plugin's.
-- What it asks for: `music` (browse, play and star), `prompt.inject` (fill the macros; it adds nothing else to prompts) and `nav.page` (its entry in the menu).
+- What it asks for: `net.navidrome` (browse, play and star), `prompt.inject` (fill the macros; it adds nothing else to prompts) and `nav.page` (its entry in the menu).
 - Tags can't run as macros: curly braces in them print as plain braces.
 
 ## Development

@@ -6,6 +6,17 @@ The versions up to 29 December 2026 were numbered afterwards, one for each day w
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-29
+
+### Added
+
+- When another plugin has a command of the same name, `/navidrome:play` always reaches this one. That goes for all of them.
+- `_` doesn't count in the names of the macros: `{{now_playing}}` is `{{nowPlaying}}`.
+
+### Changed
+
+- Needs Sanctum 0.17.0 or newer, where the permission for your Navidrome server has another name (`net.navidrome`). Update Sanctum first, then this plugin. What you approved stays approved.
+
 ## 1.0.0 - 2026-12-29
 
 ### Changed
