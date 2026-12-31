@@ -12,7 +12,7 @@ A plugin for Sanctum that plays music from your [Navidrome](https://www.navidrom
 
 ## Setup
 
-1. In Sanctum 0.17.0 or newer, open **Plugins**, paste `https://github.com/boomersama/sanctum-navidrome-bridge` and choose **Install from git**.
+1. In Sanctum 0.23.0 or newer, open **Plugins**, paste `https://github.com/boomersama/sanctum-navidrome-bridge` and choose **Install from git**.
 2. Turn on **Navidrome** and approve what it asks for.
 3. Open its page, and fill in your server's address, username and password under **Navidrome server**.
 
