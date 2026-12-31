@@ -5,6 +5,8 @@ import { fieldName, fields, label, time } from './track.js';
 
 const S = window.sanctum;
 const MAX_SKIP = 50;
+/** The longest note Sanctum shows; {{pipe}} gets all of it. */
+const MAX_NOTE = 200;
 
 const state = () => S.music.state();
 /** After a command that plays something: what went wrong with it is the answer. */
@@ -151,7 +153,9 @@ const COMMANDS = {
 		const key = fieldName(text);
 		if (!(key in f)) throw new Error(`Tracks have no "${text.trim()}"`);
 		const v = f[key] || '';
-		return { result: v, note: v || `This track has no ${text.trim()}` };
+		const line = v.replace(/\n+/g, ' / ');
+		const short = line.length > MAX_NOTE ? `${line.slice(0, MAX_NOTE - 1)}…` : line;
+		return { result: v, note: short || `This track has no ${text.trim()}` };
 	},
 	async shuffle() {
 		const st = await state();

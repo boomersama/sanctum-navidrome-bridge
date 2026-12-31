@@ -49,6 +49,7 @@ export function fields(s) {
 		disc: whole(s.disc),
 		plays: whole(s.playCount),
 		rating: whole(s.rating),
-		starred: s.starred ? 'yes' : 'no'
+		starred: s.starred ? 'yes' : 'no',
+		lyrics: s.lyrics || ''
 	};
 }

@@ -29,7 +29,8 @@ const track = {
 	disc: 1,
 	playCount: 7,
 	rating: 4,
-	starred: true
+	starred: true,
+	lyrics: 'Slow rooms, slow light\n\nLeave the door ajar'
 };
 const before = { id: 'tr-1', title: 'Ember', artist: 'Velvet Lanterns' };
 const after = { id: 'tr-3', title: 'Paper Moon' };
@@ -73,6 +74,9 @@ describe('macros', () => {
 		assert.equal(m.nextTrack, '"Paper Moon"');
 		assert.equal(m['nextTrack::title'], 'Paper Moon');
 		assert.equal(m.musicState, 'playing');
+		assert.equal(m.lyrics, track.lyrics);
+		assert.equal(m['nextTrack::lyrics'], '');
+		assert.doesNotMatch(m.trackInfo, /ajar/);
 		assert.equal(
 			m.trackInfo,
 			'"Slow Rooms" by Velvet Lanterns feat. Guest Singer, from Lanterns at Dusk (2014). ' +
@@ -107,6 +111,14 @@ describe('macros', () => {
 		const listed = help.split('one field: ')[1].replace(/\.$/, '').split(', ');
 		assert.ok(listed.length > 15);
 		for (const f of listed) assert.ok(`nowPlaying::${f.replaceAll('_', '')}` in m, f);
+	});
+
+	it('print long lyrics whole, and stay below what Sanctum accepts', () => {
+		const long = (text) => macros({ ...playing, current: { ...track, lyrics: text } }).lyrics;
+		assert.equal(long('la '.repeat(3000)).length, 9000);
+		assert.ok(long('{'.repeat(50000)).length <= 20000);
+		// Without them (an older Sanctum), it's empty.
+		assert.equal(long(undefined), '');
 	});
 
 	it('never let a tag run as a macro', () => {
@@ -161,6 +173,9 @@ describe('slash commands', async () => {
 		assert.equal((await type('track', 'position')).result, '1:20');
 		assert.equal((await type('track', 'remaining')).result, '2:25');
 		assert.equal((await type('track', 'state')).result, 'playing');
+		const lyrics = await type('track', 'lyrics');
+		assert.equal(lyrics.result, track.lyrics);
+		assert.equal(lyrics.note, 'Slow rooms, slow light / Leave the door ajar');
 		await assert.rejects(type('track', 'nope'), /Tracks have no "nope"/);
 	});
 

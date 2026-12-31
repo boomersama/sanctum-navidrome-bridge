@@ -57,7 +57,7 @@
 			"name": "track",
 			"aliases": ["np", "nowplaying"],
 			"usage": "[field]",
-			"help": "The track that's playing, to the pipe, or one field of it: title, artist, artists, album, album_artist, genre, mood, bpm, length, year, release_date, original_date, composer, track, disc, plays, rating, starred, position, remaining, state.",
+			"help": "The track that's playing, to the pipe, or one field of it: title, artist, artists, album, album_artist, genre, mood, bpm, length, year, release_date, original_date, composer, track, disc, plays, rating, starred, lyrics, position, remaining, state.",
 			"run": "frame"
 		},
 		{
@@ -101,7 +101,7 @@
 	"macros": [
 		{
 			"name": "nowPlaying",
-			"help": "The track that's playing, as \"Title\" by Artist. {{nowPlaying::field}} gives one field: title, artist, artists, album, album_artist, genre, mood, bpm, length, year, release_date, original_date, composer, track, disc, plays, rating, starred, position, remaining, state."
+			"help": "The track that's playing, as \"Title\" by Artist. {{nowPlaying::field}} gives one field: title, artist, artists, album, album_artist, genre, mood, bpm, length, year, release_date, original_date, composer, track, disc, plays, rating, starred, lyrics, position, remaining, state."
 		},
 		{
 			"name": "prevTrack",
@@ -118,6 +118,10 @@
 		{
 			"name": "musicState",
 			"help": "playing, paused or stopped."
+		},
+		{
+			"name": "lyrics",
+			"help": "The lyrics of the track that's playing, line by line. Long ones take a lot of the context. Empty when Navidrome has none for it."
 		}
 	]
 }

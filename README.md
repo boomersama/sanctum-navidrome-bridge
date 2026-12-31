@@ -30,8 +30,11 @@ Put them in a system prompt, a card, a lorebook entry or an author's note. They'
 | `{{prevTrack}}`, `{{nextTrack}}` | The tracks before and after it in the queue                                                                                                  |
 | `{{trackInfo}}`                  | One line for the prompt: `"Slow Rooms" by Velvet Lanterns, from Lanterns at Dusk (2014). Genre: Ambient. Mood: calm. 100 BPM. 1:20 of 3:45.` |
 | `{{musicState}}`                 | `playing`, `paused` or `stopped`                                                                                                             |
+| `{{lyrics}}`                     | The lyrics of the track that's playing, line by line                                                                                         |
 
-`{{nowPlaying::field}}`, `{{prevTrack::field}}` and `{{nextTrack::field}}` print one field: `title`, `artist`, `artists`, `album`, `album_artist`, `genre`, `mood`, `bpm`, `length`, `year`, `release_date`, `original_date`, `composer`, `track` (its number on the album), `disc`, `plays`, `rating` or `starred`. `{{nowPlaying}}` also has `position`, `remaining` and `state`.
+`{{nowPlaying::field}}`, `{{prevTrack::field}}` and `{{nextTrack::field}}` print one field: `title`, `artist`, `artists`, `album`, `album_artist`, `genre`, `mood`, `bpm`, `length`, `year`, `release_date`, `original_date`, `composer`, `track` (its number on the album), `disc`, `plays`, `rating`, `starred` or `lyrics`. `{{nowPlaying}}` also has `position`, `remaining` and `state`.
+
+`{{lyrics}}` needs lyrics in Navidrome: in the file's tags, or in an `.lrc` or `.txt` file next to it. They print without their times, up to 10,000 characters. A track's lyrics can take several hundred tokens of the context.
 
 A macro prints nothing when there is no such track, or when the track doesn't have that tag.
 

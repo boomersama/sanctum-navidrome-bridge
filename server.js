@@ -6,15 +6,18 @@
 //   {{prevTrack}} {{prevTrack::…}}  {{nextTrack}} {{nextTrack::…}}
 //   {{trackInfo}}    one line for the prompt ('' when nothing plays)
 //   {{musicState}}   playing, paused or stopped
+//   {{lyrics}}       the current track's, line by line, as {{nowPlaying::lyrics}}
 //
 // Keep the fields in step with fields() in ui/track.js (the /track command).
 
 const MAX = 300;
+/** Sanctum takes 20,000 characters for a macro, and a brace becomes two. */
+const MAX_LYRICS = 10000;
 
 /** Braces in a tag would read as macros: \{ prints a plain brace. */
-const plain = (v) =>
+const plain = (v, max = MAX) =>
 	String(v ?? '')
-		.slice(0, MAX)
+		.slice(0, max)
 		.replace(/[{}]/g, (c) => '\\' + c);
 
 function time(seconds) {
@@ -60,7 +63,8 @@ function fields(track) {
 		disc: whole(s.disc),
 		plays: whole(s.playCount),
 		rating: whole(s.rating),
-		starred: track ? (s.starred ? 'yes' : 'no') : ''
+		starred: track ? (s.starred ? 'yes' : 'no') : '',
+		lyrics: s.lyrics || ''
 	};
 }
 
@@ -82,7 +86,8 @@ function trackInfo(m) {
 function fill(out, name, track, extra) {
 	out[name] = plain(label(track));
 	const f = { ...fields(track), ...extra };
-	for (const k of Object.keys(f)) out[`${name}::${k}`] = plain(f[k]);
+	for (const k of Object.keys(f))
+		out[`${name}::${k}`] = plain(f[k], k === 'lyrics' ? MAX_LYRICS : MAX);
 }
 
 sanctum.on('prompt.inject', (c) => {
@@ -96,6 +101,7 @@ sanctum.on('prompt.inject', (c) => {
 		elapsed: cur ? time(m.position) : '',
 		remaining: cur && cur.duration ? time(left) : ''
 	});
+	macros.lyrics = macros['nowPlaying::lyrics'];
 	fill(macros, 'prevTrack', m.previous);
 	fill(macros, 'nextTrack', m.next);
 	return { injections: [], macros };
