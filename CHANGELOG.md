@@ -6,6 +6,8 @@ The versions up to 29 December 2026 were numbered afterwards, one for each day w
 
 ## Unreleased
 
+## 1.2.0 - 2026-12-30
+
 ### Added
 
 - `{{lyrics}}` prints the lyrics of the track that's playing, line by line, from its tags or an `.lrc` file next to it. `{{nextTrack::lyrics}}`, `{{prevTrack::lyrics}}` and `/track lyrics` work too.
