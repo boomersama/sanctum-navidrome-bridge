@@ -6,6 +6,8 @@ The versions up to 29 December 2026 were numbered afterwards, one for each day w
 
 ## Unreleased
 
+## 1.5.0 - 2027-01-01
+
 ### Added
 
 - The music buttons are in the Code page's top bar too, as in chats: the library, previous, play, stop and next. On phones they're under **Music** in that page's ⋯.

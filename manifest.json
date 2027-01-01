@@ -1,7 +1,7 @@
 {
 	"id": "navidrome",
 	"name": "Navidrome",
-	"version": "1.4.0",
+	"version": "1.5.0",
 	"description": "Plays music from your Navidrome server: search, albums, artists, playlists, a queue, controls in the top bar of chats and the Code page, and what's playing at the bottom of every other page. Characters can see what's playing through the music macros, and slash commands skip, pause and play.",
 	"author": "boomer",
 	"sanctum": 1,
