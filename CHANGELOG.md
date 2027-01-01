@@ -6,6 +6,8 @@ The versions up to 29 December 2026 were numbered afterwards, one for each day w
 
 ## Unreleased
 
+## 1.4.0 - 2027-01-01
+
 ### Added
 
 - What's playing is at the bottom of every page of Sanctum now, except in chats and on the Code page. Its cover opens the full player from there, and closing that leads back to the page you came from. While nothing plays, the bar is only on the Navidrome page.
