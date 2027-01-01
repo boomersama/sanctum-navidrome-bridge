@@ -6,6 +6,8 @@ The versions up to 29 December 2026 were numbered afterwards, one for each day w
 
 ## Unreleased
 
+## 1.3.0 - 2026-12-31
+
 ### Added
 
 - A full player: click the cover in the now playing bar. It fills the window below Sanctum's top bar, with the cover, all controls, and the cover's colors behind them. ×, Esc or Back close it. Opened from a chat, closing it leads back to the chat.
