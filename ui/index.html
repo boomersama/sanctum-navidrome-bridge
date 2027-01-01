@@ -10,59 +10,43 @@
 		<!-- In a chat's top bar -->
 		<div id="bar" class="toolbar" hidden></div>
 
-		<!-- The plugin's page: player and library -->
+		<!-- The plugin's page: the library, and under it the player -->
 		<div id="app" class="app" hidden>
-			<div id="np-scrim" class="np-scrim"></div>
+			<nav class="tabs" role="tablist" aria-label="Library">
+				<button type="button" role="tab" data-tab="search">Search</button>
+				<button type="button" role="tab" data-tab="albums">Albums</button>
+				<button type="button" role="tab" data-tab="artists">Artists</button>
+				<button type="button" role="tab" data-tab="playlists">Playlists</button>
+				<button type="button" role="tab" data-tab="starred">Starred</button>
+				<button type="button" role="tab" data-tab="genres">Genres</button>
+				<button type="button" role="tab" data-tab="queue">
+					Queue <span id="qcount" class="count"></span>
+				</button>
+			</nav>
+			<div id="scroll" class="scroll">
+				<main id="view" class="view" tabindex="-1"></main>
+			</div>
+			<!-- What has a data-part is in the full player below, too: player.js keeps both up to date. -->
 			<section id="now" class="now" aria-label="Now playing">
 				<div class="np-main">
-					<div id="np-cover" class="cover big" aria-hidden="true"></div>
-					<div class="np-text">
-						<div id="np-title" class="np-title">Nothing playing</div>
-						<div id="np-sub" class="np-sub dim"></div>
-					</div>
-					<button
-						id="np-star"
-						class="icon star"
-						type="button"
-						aria-pressed="false"
-						title="Star in Navidrome"
-						aria-label="Star in Navidrome"
-						hidden
-					></button>
-					<!-- On phones the player is docked at the bottom, and this opens it. -->
-					<button id="np-open" class="icon np-open" type="button" aria-controls="now"></button>
+					<button id="np-open" class="np-open" type="button" title="Open the player" disabled>
+						<span class="np-cover">
+							<span id="np-cover" class="cover big" aria-hidden="true"></span>
+							<span id="np-hint" class="np-hint" aria-hidden="true"></span>
+						</span>
+						<span class="np-text">
+							<span data-part="title" class="np-title">Nothing playing</span>
+							<span data-part="sub" class="np-sub dim"></span>
+						</span>
+					</button>
+					<button data-part="star" class="icon star" type="button" hidden></button>
 				</div>
 				<div class="np-controls">
-					<button
-						id="shuffle"
-						class="icon"
-						type="button"
-						title="Shuffle the rest of the queue"
-						aria-label="Shuffle the rest of the queue"
-					></button>
-					<button
-						id="prev"
-						class="icon"
-						type="button"
-						title="Previous"
-						aria-label="Previous"
-					></button>
-					<button
-						id="toggle"
-						class="icon play"
-						type="button"
-						title="Play"
-						aria-label="Play"
-					></button>
-					<button id="next" class="icon" type="button" title="Next" aria-label="Next"></button>
-					<button
-						id="repeat"
-						class="icon"
-						type="button"
-						title="Repeat: off"
-						aria-label="Repeat: off"
-						aria-pressed="false"
-					></button>
+					<button data-part="shuffle" class="icon" type="button"></button>
+					<button data-part="prev" class="icon" type="button"></button>
+					<button data-part="toggle" class="icon play" type="button"></button>
+					<button data-part="next" class="icon" type="button"></button>
+					<button data-part="repeat" class="icon" type="button"></button>
 					<button
 						id="more"
 						class="icon more-opts"
@@ -73,14 +57,30 @@
 						aria-controls="opts"
 					></button>
 				</div>
-				<label class="vol" title="Volume">
-					<button id="mute" class="icon small" type="button" aria-label="Mute"></button>
-					<input id="volume" type="range" min="0" max="1" step="0.01" aria-label="Volume" />
-				</label>
+				<div class="vol">
+					<button data-part="mute" class="icon small" type="button"></button>
+					<input
+						data-part="volume"
+						type="range"
+						min="0"
+						max="1"
+						step="0.01"
+						title="Volume"
+						aria-label="Volume"
+					/>
+				</div>
 				<div class="np-seek">
-					<span id="pos" class="time dim">0:00</span>
-					<input id="seek" type="range" min="0" max="0" step="1" value="0" aria-label="Position" />
-					<span id="dur" class="time dim">0:00</span>
+					<span data-part="pos" class="time dim">0:00</span>
+					<input
+						data-part="seek"
+						type="range"
+						min="0"
+						max="0"
+						step="1"
+						value="0"
+						aria-label="Position"
+					/>
+					<span data-part="dur" class="time dim">0:00</span>
 				</div>
 				<div class="np-opts" id="opts">
 					<label class="opt">
@@ -99,22 +99,76 @@
 						<span>Scrobble</span>
 					</label>
 				</div>
-				<p id="error" class="error" role="status" hidden></p>
+				<p data-part="error" class="error" role="status" hidden></p>
 			</section>
-
-			<nav class="tabs" role="tablist" aria-label="Library">
-				<button type="button" role="tab" data-tab="search">Search</button>
-				<button type="button" role="tab" data-tab="albums">Albums</button>
-				<button type="button" role="tab" data-tab="artists">Artists</button>
-				<button type="button" role="tab" data-tab="playlists">Playlists</button>
-				<button type="button" role="tab" data-tab="starred">Starred</button>
-				<button type="button" role="tab" data-tab="genres">Genres</button>
-				<button type="button" role="tab" data-tab="queue">
-					Queue <span id="qcount" class="count"></span>
-				</button>
-			</nav>
-			<main id="view" class="view" tabindex="-1"></main>
 		</div>
+
+		<!-- The player in the whole window. The cover above opens it. -->
+		<section id="full" class="full" tabindex="-1" aria-label="Now playing" hidden>
+			<canvas id="full-back" class="full-back" aria-hidden="true"></canvas>
+			<button
+				id="full-close"
+				class="icon full-close"
+				type="button"
+				title="Close (Esc)"
+				aria-label="Close the player"
+			></button>
+			<div class="full-body">
+				<div class="full-side">
+					<div id="full-cover" class="cover full-cover" aria-hidden="true"></div>
+					<div class="full-text">
+						<h2 data-part="title" class="full-title"></h2>
+						<p data-part="sub" class="full-sub"></p>
+					</div>
+					<div class="full-acts">
+						<button data-part="star" class="icon star" type="button"></button>
+						<button
+							id="full-more"
+							class="icon"
+							type="button"
+							title="More"
+							aria-label="More"
+							aria-haspopup="menu"
+						></button>
+					</div>
+					<div class="full-seek">
+						<span data-part="pos" class="time">0:00</span>
+						<input
+							data-part="seek"
+							type="range"
+							min="0"
+							max="0"
+							step="1"
+							value="0"
+							aria-label="Position"
+						/>
+						<span data-part="left" class="time">0:00</span>
+					</div>
+					<div class="full-controls">
+						<button data-part="shuffle" class="icon" type="button"></button>
+						<button data-part="prev" class="icon" type="button"></button>
+						<button data-part="toggle" class="icon play" type="button"></button>
+						<button data-part="next" class="icon" type="button"></button>
+						<button data-part="repeat" class="icon" type="button"></button>
+					</div>
+					<div class="vol">
+						<button data-part="mute" class="icon small" type="button"></button>
+						<input
+							data-part="volume"
+							type="range"
+							min="0"
+							max="1"
+							step="0.01"
+							title="Volume"
+							aria-label="Volume"
+						/>
+					</div>
+					<p data-part="error" class="error" hidden></p>
+				</div>
+				<div id="lyrics" class="lyrics" tabindex="0" role="group" aria-label="Lyrics"></div>
+			</div>
+			<button id="full-words" class="icon full-words" type="button" hidden></button>
+		</section>
 		<script type="module" src="app.js"></script>
 	</body>
 </html>

@@ -217,3 +217,93 @@ describe('the manifest', () => {
 		assert.equal(manifest.ui.nav.label, 'Navidrome');
 	});
 });
+
+describe('the full player', async () => {
+	const { done, items, onAt, trackClock } = await import('../ui/timing.js');
+	const { contrast, darken } = await import('../ui/colors.js');
+	const line = (at, text, more) => ({ at, text, ...more });
+
+	it('shows lyrics with their pauses', () => {
+		const lines = [line(6, 'one'), line(9, ''), line(20, 'two'), line(22, ''), line(23, 'three')];
+		const list = items({ timed: true, lines: [...lines, line(30, '')] });
+		assert.deepEqual(
+			list.map((x) => [x.kind, x.at]),
+			[
+				['gap', 0],
+				['line', 6],
+				['gap', 9],
+				['line', 20],
+				['space', 22],
+				['line', 23],
+				['space', 30]
+			]
+		);
+		// A line that says when it ends has its pause after that.
+		const ends = items({ timed: true, lines: [line(0, 'one', { end: 2 }), line(9, 'two')] });
+		assert.deepEqual(ends[1], { kind: 'gap', at: 2, end: 9 });
+		const plain = items({ timed: false, lines: [line(null, 'one'), line(null, '')] });
+		assert.deepEqual(
+			plain.map((x) => x.kind),
+			['line', 'space']
+		);
+	});
+
+	it('lights up what is sung', () => {
+		const list = [{ at: 2 }, { at: 5 }, { at: 5 }, { at: null }, { at: 8 }];
+		assert.equal(onAt(list, 1), null);
+		assert.deepEqual(onAt(list, 2), [0, 0]);
+		// A line and its translation.
+		assert.deepEqual(onAt(list, 6), [1, 2]);
+		assert.deepEqual(onAt(list, 99), [4, 4]);
+		assert.equal(done({ at: 1, end: 2 }, 0), 0);
+		assert.equal(done({ at: 1, end: 2 }, 3), 1);
+		assert.ok(Math.abs(done({ at: 1 }, 1.5, 2) - 0.55) < 0.001);
+	});
+
+	it('knows where the track is between two reports', () => {
+		let now = 100;
+		const clock = trackClock(() => now);
+		const say = (position, more) =>
+			clock.hear({ current: { id: 'a' }, position, playing: true, output: 'device', ...more });
+		say(10);
+		now += 0.5;
+		assert.equal(clock.at(), 10.5);
+		// A little off: no jump. Far off: you moved it, or it's another track.
+		say(10.6);
+		assert.ok(clock.at() > 10.5 && clock.at() < 10.6);
+		say(50);
+		assert.equal(clock.at(), 50);
+		now += 1;
+		say(51, { playing: false });
+		now += 9;
+		assert.equal(clock.at(), 51);
+		// It stands still when nothing is heard for long.
+		say(51);
+		now += 60;
+		assert.ok(clock.at() < 54);
+		// Navidrome's speakers tell whole seconds.
+		say(60, { output: 'server' });
+		now += 1.9;
+		say(61, { output: 'server' });
+		assert.equal(clock.at().toFixed(1), '61.9');
+	});
+
+	it('darkens a cover until the lyrics can be read on it', () => {
+		const colors = [
+			[255, 255, 255],
+			[255, 0, 0],
+			[255, 240, 40],
+			[30, 200, 90],
+			[90, 90, 255],
+			[12, 10, 30]
+		];
+		const pixels = darken(new Uint8ClampedArray(colors.flatMap((c) => [...c, 255])));
+		colors.forEach((_, i) => assert.ok(contrast([...pixels.slice(i * 4, i * 4 + 3)]) >= 4.5));
+		assert.deepEqual([...pixels.slice(20)], [12, 10, 30, 255]);
+		// It counts on these two in the stylesheet.
+		assert.match(
+			read('ui/style.css'),
+			/--text: #f5f5f7;\n\t--quiet: color-mix\(in srgb, var\(--text\) 66%/
+		);
+	});
+});

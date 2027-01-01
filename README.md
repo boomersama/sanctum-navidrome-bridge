@@ -3,6 +3,7 @@
 A plugin for Sanctum that plays music from your [Navidrome](https://www.navidrome.org) server while you chat, and lets characters know what's playing. Sanctum doesn't include it: you install it from this repository.
 
 - A **Music** panel in every chat, and a **Navidrome** page in the menu: search, albums, artists, playlists, starred, genres and the queue.
+- What's playing is in a bar at the bottom. Click its cover for the full player: the cover, all controls, and the lyrics in time with the music. Click a line to go there.
 - The page's filter searches your whole library, and on **Queue** what's in the queue. Next to it, sort albums, artists, playlists, stars and genres, each tab with its own order. **Play on**, **Quality** and **Scrobble** are in the page's ⋯.
 - Every track, album, artist and playlist has a menu: play next, add to the queue, star, go to the album or artist. Press ⋯ or right-click on a computer, hold it on a phone.
 - Clearing the queue asks first. That, taking a track out, shuffling, and playing something over a queue you put together can be undone for 8 seconds, like everywhere in Sanctum.
@@ -12,7 +13,7 @@ A plugin for Sanctum that plays music from your [Navidrome](https://www.navidrom
 
 ## Setup
 
-1. In Sanctum 0.23.0 or newer, open **Plugins**, paste `https://github.com/boomersama/sanctum-navidrome-bridge` and choose **Install from git**.
+1. In Sanctum 0.27.0 or newer, open **Plugins**, paste `https://github.com/boomersama/sanctum-navidrome-bridge` and choose **Install from git**.
 2. Turn on **Navidrome** and approve what it asks for.
 3. Open its page, and fill in your server's address, username and password under **Navidrome server**.
 
@@ -34,7 +35,7 @@ Put them in a system prompt, a card, a lorebook entry or an author's note. They'
 
 `{{nowPlaying::field}}`, `{{prevTrack::field}}` and `{{nextTrack::field}}` print one field: `title`, `artist`, `artists`, `album`, `album_artist`, `genre`, `mood`, `bpm`, `length`, `year`, `release_date`, `original_date`, `composer`, `track` (its number on the album), `disc`, `plays`, `rating`, `starred` or `lyrics`. `{{nowPlaying}}` also has `position`, `remaining` and `state`.
 
-`{{lyrics}}` needs lyrics in Navidrome: in the file's tags, or in an `.lrc` or `.txt` file next to it. They print without their times, up to 10,000 characters. A track's lyrics can take several hundred tokens of the context.
+`{{lyrics}}` needs lyrics in Navidrome: in the file's tags, or in an `.lrc` or `.txt` file next to it. They print without their times, up to 10,000 characters. The full player shows them with their times, if the file has them (`[00:12.50]` before each line). A track's lyrics can take several hundred tokens of the context.
 
 A macro prints nothing when there is no such track, or when the track doesn't have that tag.
 

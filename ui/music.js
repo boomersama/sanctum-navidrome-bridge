@@ -1,16 +1,20 @@
 // What every part of the music plugin uses: the player's state, its commands and icons.
 import { errorText, icon as pathIcon } from '/ext-ui.js';
+import { trackClock } from './timing.js';
 export { time } from './track.js';
 
 const S = window.sanctum;
 
 /** The player as Sanctum last said (sanctum.music.state); .now is null before that. */
 export const player = { now: null };
+/** Where the track is right now, between what Sanctum says. */
+export const clock = trackClock();
 
 /** Keep up with the player: `onchange` runs now and after every change. */
 export async function followPlayer(onchange) {
 	const update = (state) => {
 		player.now = state;
+		clock.hear(state);
 		onchange();
 	};
 	S.on('music', update);
@@ -53,7 +57,8 @@ const PATHS = {
 	x: 'M6 6l12 12M18 6L6 18',
 	playNext: 'M4 6h10M4 12h10M4 18h6M17 14v8M13 18h8',
 	more: 'M5 12h.01M12 12h.01M19 12h.01',
-	open: 'M6 15l6-6 6 6',
+	open: 'M13.5 4.5h6v6M10.5 19.5h-6v-6M19.5 4.5l-7 7M4.5 19.5l7-7',
+	lyrics: 'M4 4.5h16v12h-8.5L7 20.5v-4H4zM8.5 8.5h2.2v2.2l-1.2 2M13.3 8.5h2.2v2.2l-1.2 2',
 	sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4'
 };
 const FILLED = ['play', 'pause', 'next', 'prev'];

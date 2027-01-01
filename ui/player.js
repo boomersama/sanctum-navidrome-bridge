@@ -1,15 +1,27 @@
-// Now playing, at the top of the page: the track, the controls and the playback options.
+// Now playing: the track, the controls and the playback options. They stand in the bar under the
+// library and again in the full player, so everything here is done to all of a name's parts.
 import { $, debounce, fill, h } from '/ext-ui.js';
 import { showCover } from './covers.js';
-import { control, dots, fail, icon, notify, player, time } from './music.js';
-import { bar, inBar, mainInBar } from './view.js';
+import { clock, control, dots, fail, icon, notify, player, time } from './music.js';
+import { bar, inBar } from './view.js';
 
 const S = window.sanctum;
+const PARTS = {};
+for (const el of document.querySelectorAll('[data-part]')) (PARTS[el.dataset.part] ??= []).push(el);
+const each = (part, run) => PARTS[part].forEach(run);
+const say = (part, text) => each(part, (el) => (el.textContent = text));
+/** In the full player the icons are bigger. */
+const draw = (part, name, size = 18, big = 24) =>
+	each(part, (el) => fill(el, icon(name, el.closest('.full') ? big : size)));
+const label = (part, text) =>
+	each(part, (el) => {
+		el.title = text;
+		el.setAttribute('aria-label', text);
+	});
 /** Fills a slider's track up to its value, in Sanctum's own look. */
-const paint = (id) => {
-	const { value, max } = $(id);
-	const fill = `${(value / (max || 1)) * 100}%`;
-	$(id).style.setProperty('--fill', fill);
+const paint = (el) => {
+	const fill = `${(el.value / (el.max || 1)) * 100}%`;
+	el.style.setProperty('--fill', fill);
 	return fill;
 };
 const REPEAT = {
@@ -18,14 +30,13 @@ const REPEAT = {
 	one: 'Repeat: this track'
 };
 
-const setIcon = (id, name, size) => fill($(id), icon(name, size));
-function setLabel(id, text) {
-	$(id).title = text;
-	$(id).setAttribute('aria-label', text);
-}
-
 /** You're moving the position: it doesn't follow the track until you let go. */
 let seeking = false;
+/** Go to a place in the track. */
+export function seek(to) {
+	clock.jump(to);
+	control('seek', to);
+}
 
 // What's set up once. On its own page that's in Sanctum's ⋯, elsewhere under the controls.
 const OUTPUTS = { device: 'This device', server: "Navidrome's speakers" };
@@ -61,25 +72,17 @@ export function changeOption({ more, value, on }) {
 	}
 }
 
-/** Phones: the docked player opens to all of it, over the page. */
-function openPlayer(open) {
-	document.body.classList.toggle('player-open', open);
-	$('np-open').setAttribute('aria-expanded', String(open));
-	const words = open ? 'Close the player' : 'Open the player';
-	$('np-open').setAttribute('aria-label', words);
-	$('np-open').title = words;
-}
-
-export function startPlayer() {
-	// Docked on phones: Sanctum shows its notices above it then.
+/** onopen: the cover was pressed. */
+export function startPlayer(onopen) {
+	// It's at the bottom edge: Sanctum shows its notices above it.
 	if (inBar)
-		new ResizeObserver(() => bar({ foot: mainInBar() ? 0 : $('now').offsetHeight })).observe(
-			$('now')
-		);
-	setIcon('np-open', 'open', 20);
-	$('np-open').onclick = () => openPlayer(!document.body.classList.contains('player-open'));
-	$('np-scrim').onclick = () => openPlayer(false);
-	addEventListener('keydown', (e) => e.key === 'Escape' && openPlayer(false));
+		new ResizeObserver(() =>
+			bar({
+				foot: $('now').offsetHeight && Math.ceil(innerHeight - $('now').getBoundingClientRect().top)
+			})
+		).observe($('now'));
+	fill($('np-hint'), icon('open', 20));
+	$('np-open').onclick = onopen;
 	fill(
 		$('output'),
 		parts(OUTPUTS).map(({ id, label }) => h('option', { value: id }, label))
@@ -89,48 +92,57 @@ export function startPlayer() {
 		RATES.map((n) => h('option', { value: String(n) }, rateName(n)))
 	);
 
-	for (const name of ['shuffle', 'prev', 'next', 'repeat']) setIcon(name, name);
-	setIcon('np-star', 'star');
-	setIcon('more', 'sliders');
+	for (const name of ['shuffle', 'prev', 'next', 'repeat', 'star']) draw(name, name);
+	label('shuffle', 'Shuffle the rest of the queue');
+	label('prev', 'Previous');
+	label('next', 'Next');
+	fill($('more'), icon('sliders'));
 	$('more').onclick = () => {
 		const open = document.body.classList.toggle('opts-open');
 		$('more').setAttribute('aria-expanded', String(open));
 	};
 	for (const action of ['shuffle', 'prev', 'toggle', 'next', 'mute'])
-		$(action).onclick = () => control(action);
-	$('repeat').onclick = () => {
-		const order = Object.keys(REPEAT);
-		control('repeat', order[(order.indexOf(player.now?.repeat ?? 'off') + 1) % order.length]);
-	};
-	$('seek').oninput = () => {
-		seeking = true;
-		paint('seek');
-		$('pos').textContent = time($('seek').value);
-	};
-	$('seek').onchange = () => {
-		seeking = false;
-		control('seek', Number($('seek').value));
-	};
-	const setVolume = () => control('volume', Number($('volume').value));
-	const setVolumeSoon = debounce(setVolume, 250);
-	// Navidrome's speakers take a request for each change.
-	$('volume').oninput = () => {
-		paint('volume');
-		(player.now?.output === 'server' ? setVolumeSoon : setVolume)();
-	};
+		each(action, (el) => (el.onclick = () => control(action)));
+	each('repeat', (el) => {
+		el.onclick = () => {
+			const order = Object.keys(REPEAT);
+			control('repeat', order[(order.indexOf(player.now?.repeat ?? 'off') + 1) % order.length]);
+		};
+	});
+	each('seek', (el) => {
+		el.oninput = () => {
+			seeking = true;
+			paint(el);
+			say('pos', time(el.value));
+		};
+		el.onchange = () => {
+			seeking = false;
+			seek(Number(el.value));
+		};
+	});
+	each('volume', (el) => {
+		const set = () => control('volume', Number(el.value));
+		const setSoon = debounce(set, 250);
+		// Navidrome's speakers take a request for each change.
+		el.oninput = () => {
+			paint(el);
+			(player.now?.output === 'server' ? setSoon : set)();
+		};
+	});
 	$('output').onchange = () => control('output', $('output').value);
 	$('bitrate').onchange = () => control('bitrate', Number($('bitrate').value));
 	$('scrobble').onchange = () => control('scrobble', $('scrobble').checked);
-	$('np-star').onclick = async () => {
-		const song = player.now?.current;
-		if (!song) return;
-		try {
-			song.starred = (await S.music.star(song.id, !song.starred, 'song')).starred;
-			renderPlayer();
-		} catch (e) {
-			fail(e);
-		}
-	};
+	each('star', (el) => (el.onclick = star));
+}
+async function star() {
+	const song = player.now?.current;
+	if (!song) return;
+	try {
+		song.starred = (await S.music.star(song.id, !song.starred, 'song')).starred;
+		renderPlayer();
+	} catch (e) {
+		fail(e);
+	}
 }
 
 let shownCover = null;
@@ -138,53 +150,66 @@ let shownCover = null;
 export function renderPlayer() {
 	const s = player.now;
 	const song = s.current;
-	$('np-title').textContent = song?.title ?? 'Nothing playing';
-	$('np-sub').textContent = song ? dots(song.artist, song.album) : 'Pick something below.';
+	say('title', song?.title ?? 'Nothing playing');
+	say('sub', song ? dots(song.artist, song.album) : 'Pick something to play.');
+	// What's too long for its line.
+	for (const part of ['title', 'sub'])
+		each(part, (el) => el.closest('.full') && (el.title = el.textContent));
 	const cover = song ? `${song.id}:${song.cover}` : '';
 	if (cover !== shownCover) {
 		shownCover = cover;
 		void showCover($('np-cover'), song?.cover, 300);
 	}
-	$('np-star').hidden = !song;
-	$('np-star').setAttribute('aria-pressed', String(!!song?.starred));
-	$('np-star').title = song?.starred
-		? 'Starred in Navidrome (click to unstar)'
-		: 'Star in Navidrome';
+	$('np-open').disabled = !song;
+	each('star', (el) => {
+		el.hidden = !song;
+		el.setAttribute('aria-pressed', String(!!song?.starred));
+	});
+	label('star', song?.starred ? 'Starred in Navidrome (click to unstar)' : 'Star in Navidrome');
 
-	setIcon('toggle', s.playing ? 'pause' : 'play', 22);
-	setLabel('toggle', s.playing ? 'Pause' : 'Play');
-	$('toggle').classList.toggle('busy', !!s.loading);
-	for (const id of ['toggle', 'prev', 'next']) $(id).disabled = !s.length;
-	$('repeat').setAttribute('aria-pressed', String(s.repeat !== 'off'));
-	$('repeat').classList.toggle('one', s.repeat === 'one');
-	setLabel('repeat', REPEAT[s.repeat]);
+	draw('toggle', s.playing ? 'pause' : 'play', 22, 36);
+	label('toggle', s.playing ? 'Pause' : 'Play');
+	each('toggle', (el) => el.classList.toggle('busy', !!s.loading));
+	for (const part of ['toggle', 'prev', 'next']) each(part, (el) => (el.disabled = !s.length));
+	each('repeat', (el) => {
+		el.setAttribute('aria-pressed', String(s.repeat !== 'off'));
+		el.classList.toggle('one', s.repeat === 'one');
+	});
+	label('repeat', REPEAT[s.repeat]);
 
 	const duration = s.duration || 0;
-	$('seek').max = String(Math.max(1, Math.floor(duration)));
-	$('seek').disabled = !song;
-	if (!seeking) {
-		$('seek').value = String(Math.floor(s.position || 0));
-		$('pos').textContent = time(s.position);
-	}
-	$('dur').textContent = time(duration);
-	$('now').style.setProperty('--at', paint('seek'));
+	each('seek', (el) => {
+		el.max = String(Math.max(1, Math.floor(duration)));
+		el.disabled = !song;
+		if (!seeking) el.value = String(Math.floor(s.position || 0));
+		const at = paint(el);
+		el.setAttribute('aria-valuetext', `${time(el.value)} of ${time(duration)}`);
+		$('now').style.setProperty('--at', at);
+	});
+	if (!seeking) say('pos', time(s.position));
+	say('dur', time(duration));
+	// Together they make the whole track, also while one second turns into the next.
+	say('left', `-${time(Math.max(0, Math.floor(duration) - Math.floor(s.position || 0)))}`);
 
 	const server = s.output === 'server';
 	document.body.classList.toggle('out-server', server);
 	document.body.classList.toggle('idle', !s.length && !s.error);
-	if (!s.length) openPlayer(false);
 	if (inBar) tellOptions(s);
-	if (document.activeElement !== $('volume')) $('volume').value = String(s.volume);
-	paint('volume');
-	setIcon('mute', s.muted || s.volume === 0 ? 'muted' : 'speaker', 16);
-	setLabel('mute', s.muted ? 'Unmute' : 'Mute');
-	$('mute').setAttribute('aria-pressed', String(!!s.muted));
-	$('mute').hidden = server;
+	each('volume', (el) => {
+		if (document.activeElement !== el) el.value = String(s.volume);
+		paint(el);
+	});
+	draw('mute', s.muted || s.volume === 0 ? 'muted' : 'speaker', 16, 20);
+	label('mute', s.muted ? 'Unmute' : 'Mute');
+	each('mute', (el) => {
+		el.setAttribute('aria-pressed', String(!!s.muted));
+		el.hidden = server;
+	});
 	$('output').value = s.output;
 	$('quality-box').hidden = server;
 	$('bitrate').value = String(s.bitrate);
 	$('scrobble').checked = !!s.scrobble;
-	$('error').hidden = !s.error;
-	$('error').textContent = s.error || '';
+	each('error', (el) => (el.hidden = !s.error));
+	say('error', s.error || '');
 	$('qcount').textContent = s.length ? String(s.length) : '';
 }

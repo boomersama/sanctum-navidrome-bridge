@@ -106,16 +106,14 @@ export function growing(el, next, more = true) {
 			el.append(...kids);
 			if (kids.length) watch.observe(end);
 		},
-		{ rootMargin: '600px' }
+		{ rootMargin: '600px', scrollMargin: '600px' }
 	);
 	watch.observe(end);
 	return [el, end];
 }
 
-/** What a track's menu holds everywhere; `star` is its star button. */
-export const songMenu = (song, star) => [
-	{ label: song.starred ? 'Unstar' : 'Star', run: () => star.click() },
-	(song.albumId || song.artistId) && '-',
+/** Where a track comes from, for its menu. */
+export const songLinks = (song) => [
 	song.albumId && {
 		label: 'Go to album',
 		run: () => go.album({ id: song.albumId, name: song.album })
@@ -124,6 +122,12 @@ export const songMenu = (song, star) => [
 		label: 'Go to artist',
 		run: () => go.artist({ id: song.artistId, name: song.artist })
 	}
+];
+/** What a track's menu holds everywhere; `star` is its star button. */
+const songMenu = (song, star) => [
+	{ label: song.starred ? 'Unstar' : 'Star', run: () => star.click() },
+	(song.albumId || song.artistId) && '-',
+	...songLinks(song)
 ];
 
 /** One track. `last` closes its menu: what takes it away. */

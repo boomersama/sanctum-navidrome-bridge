@@ -120,11 +120,13 @@ input[type='range'] {
 	flex-direction: column;
 	height: 100vh;
 }
-.view {
+.scroll {
 	flex: 1;
 	min-height: 0;
 	overflow-y: auto;
 	overscroll-behavior: contain;
+}
+.view {
 	padding: var(--s-3) var(--s-3) var(--s-6);
 	outline: none;
 }
@@ -144,7 +146,8 @@ input[type='range'] {
 	align-items: center;
 	gap: var(--s-1) var(--s-4);
 	padding: var(--s-3) var(--s-3) var(--s-2);
-	border-bottom: 1px solid var(--border);
+	border-top: 1px solid var(--border-strong);
+	background: var(--surface-2);
 }
 .np-main {
 	grid-area: main;
@@ -153,12 +156,51 @@ input[type='range'] {
 	gap: var(--s-3);
 	min-width: 0;
 }
+/* The cover opens the full player, and so do the names next to it. */
+.np-open {
+	flex: 1;
+	justify-content: start;
+	gap: var(--s-3);
+	min-width: 0;
+	min-height: 0;
+	padding: 0;
+	font-weight: 400;
+	text-align: left;
+}
+.np-open:disabled {
+	color: inherit;
+}
+.np-cover {
+	position: relative;
+	flex: none;
+	display: flex;
+}
+.np-hint {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	border-radius: 4px;
+	color: #fff;
+	background: rgb(0 0 0 / 0.55);
+	opacity: 0;
+	transition: opacity 0.12s;
+}
+@media (hover: hover) {
+	.np-open:hover:not(:disabled) .np-hint {
+		opacity: 1;
+	}
+}
+.np-open:focus-visible .np-hint {
+	opacity: 1;
+}
 .np-text {
 	flex: 1;
 	min-width: 0;
 }
 .np-title,
 .np-sub {
+	display: block;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
@@ -183,6 +225,12 @@ input[type='range'] {
 	background: transparent;
 	border-color: transparent;
 }
+.np-main button:hover:not(:disabled) {
+	background: transparent;
+}
+.np-main .star:hover:not(:disabled) {
+	background: var(--surface-3);
+}
 .np-controls .play {
 	width: calc(var(--ctl) + 16px);
 	background: var(--surface-3);
@@ -198,7 +246,7 @@ input[type='range'] {
 .np-controls .play.busy {
 	opacity: 0.75;
 }
-#repeat.one::after {
+[data-part='repeat'].one::after {
 	content: '1';
 	font-size: var(--fs-sm);
 	font-weight: 600;
@@ -242,9 +290,7 @@ input[type='range'] {
 	min-width: 0;
 	padding-block: var(--s-1);
 }
-body:not(.opts-open) .np-opts,
-.np-open,
-.np-scrim {
+body:not(.opts-open) .np-opts {
 	display: none;
 }
 .opt {
@@ -348,7 +394,7 @@ body:not(.opts-open) .np-opts,
 }
 .sticky {
 	position: sticky;
-	top: calc(-1 * var(--s-3));
+	top: 0;
 	z-index: 2;
 	margin: calc(-1 * var(--s-3)) calc(-1 * var(--s-3)) var(--s-3);
 	padding: var(--s-3);
@@ -652,33 +698,37 @@ body:not(.opts-open) .np-opts,
 }
 
 /* ---------- its own page: Sanctum has the tabs, the filter, Back and Play in its bar ---------- */
-.paged .app {
-	height: auto;
-}
 .paged .view {
-	overflow: visible;
-	padding: var(--s-4) 0 0;
+	padding: var(--s-4) 0 var(--s-6);
 }
 .paged .tabs,
 .paged .more-opts,
 .paged .np-opts {
 	display: none;
 }
-/* The player stays in reach while the library scrolls under it. */
+/* The library scrolls at the window's edge, over the player. That stands where a chat has its
+   message box, and looks like it. */
+:root:not([data-narrow]) .paged {
+	width: auto;
+	margin: 0;
+	padding: 0;
+}
+:root:not([data-narrow]) .paged .view,
+:root:not([data-narrow]) .paged .now {
+	width: var(--sanctum-page-w, auto);
+	margin-left: var(--sanctum-page-x, 0);
+}
 .paged .now {
-	position: sticky;
-	top: 0;
-	z-index: 5;
 	grid-template-columns: minmax(0, 1fr) minmax(240px, 1.2fr) minmax(88px, 144px);
 	grid-template-areas:
 		'main controls vol'
 		'main seek vol'
 		'error error error';
 	row-gap: 0;
+	margin-bottom: var(--s-3);
 	padding: var(--s-2) var(--s-4);
-	border: 1px solid var(--border);
+	border: 1px solid var(--border-strong);
 	border-radius: 4px;
-	background: var(--surface-1);
 }
 .paged .cover.big {
 	width: 56px;
@@ -731,6 +781,13 @@ body:not(.opts-open) .np-opts,
 }
 
 /* ---------- there on phones ---------- */
+/* The page scrolls, not a part of it. */
+:root[data-narrow] .paged .app {
+	height: auto;
+}
+:root[data-narrow] .paged .scroll {
+	overflow: visible;
+}
 /* On a ground of its own, from edge to edge. */
 :root[data-narrow] .paged .view {
 	margin-inline: calc(-1 * var(--gutter));
@@ -762,7 +819,8 @@ body:not(.opts-open) .np-opts,
 	grid-column: 1 / -1;
 	grid-row: 5;
 }
-/* The player is the one thing docked at the bottom, once there's something to play. */
+/* The player is the one thing docked at the bottom, once there's something to play: what it is,
+   play and next. A press on its name opens all of it. */
 :root[data-narrow] .paged.idle .now {
 	display: none;
 }
@@ -778,19 +836,15 @@ body:not(.opts-open) .np-opts,
 		'main controls'
 		'error error';
 	gap: var(--s-1) var(--s-3);
+	margin: 0;
 	padding: var(--s-2) var(--gutter) calc(var(--s-2) + var(--sanctum-page-under, 0px));
-	background: var(--surface-2);
 	border-width: 1px 0 0;
-	border-color: var(--border-strong);
 	border-radius: 0;
 }
 :root[data-narrow] .paged .cover.big {
 	width: 48px;
 }
-:root[data-narrow] .paged .np-main {
-	position: relative;
-}
-/* How far the track is, and a press anywhere on its name opens the rest. */
+/* How far the track is. */
 :root[data-narrow] .paged .now::before {
 	content: '';
 	position: absolute;
@@ -799,66 +853,382 @@ body:not(.opts-open) .np-opts,
 	height: 2px;
 	background: var(--accent);
 }
-:root[data-narrow] .paged .np-open {
-	position: absolute;
-	inset: 0;
-	display: flex;
-	width: auto;
-}
-:root[data-narrow] .paged .np-open svg {
-	display: none;
-}
-/* It lies over the track: a finger leaves it hovered, and nothing may cover that. */
-:root[data-narrow] .paged:not(.player-open) .np-open:hover:not(:disabled) {
-	border-color: transparent;
-	background: none;
-}
 :root[data-narrow]
-	.paged:not(.player-open)
-	:is(#shuffle, #prev, #repeat, .np-seek, .vol, #np-star) {
+	.paged
+	.now
+	:is([data-part='shuffle'], [data-part='prev'], [data-part='repeat'], .star, .np-seek, .vol) {
 	display: none;
 }
-:root[data-narrow] .paged.player-open {
-	overflow: hidden;
-}
-:root[data-narrow] .paged.player-open .np-scrim {
+
+/* ---------- the player in the whole window ---------- */
+.full {
+	/* On a dark picture in light themes, too. colors.js counts on this color and on the 66%, for
+	   lines that aren't being sung and what's less than a name. */
+	--text: #f5f5f7;
+	--quiet: color-mix(in srgb, var(--text) 66%, transparent);
+	/* On a picture of any color, only the text's own color stands out. */
+	--accent: var(--text);
+	--border-strong: color-mix(in srgb, var(--text) 30%, transparent);
+	--ctl: 44px;
 	position: fixed;
 	inset: 0;
-	z-index: 49;
-	display: block;
-	background: rgb(0 0 0 / 0.5);
+	z-index: 55;
+	overflow: hidden;
+	color: var(--text);
+	background: #1c1c20;
+	outline: none;
+	animation: full-in 0.18s ease-out;
 }
-:root[data-narrow] .paged.player-open .now {
-	grid-template-columns: minmax(0, 1fr);
+@keyframes full-in {
+	from {
+		opacity: 0;
+	}
+}
+.full-back {
+	position: absolute;
+	inset: -96px;
+	width: calc(100% + 192px);
+	height: calc(100% + 192px);
+	filter: blur(48px);
+}
+.full :focus-visible {
+	outline-color: var(--text);
+}
+.full button.icon {
+	border-color: transparent;
+	border-radius: 4px;
+	color: var(--text);
+	background: none;
+}
+/* Not for fingers: they leave what they pressed hovered. */
+@media (hover: hover) {
+	.full button.icon:hover:not(:disabled) {
+		background: color-mix(in srgb, var(--text) 12%, transparent);
+	}
+}
+.full button.icon[aria-pressed='true']:not(.star) {
+	background: color-mix(in srgb, var(--text) 20%, transparent);
+}
+.full button.icon:disabled {
+	color: var(--quiet);
+	opacity: 0.6;
+}
+.full button.star[aria-pressed='true'] path {
+	fill: currentColor;
+}
+.full-close {
+	position: absolute;
+	top: var(--s-4);
+	right: var(--s-4);
+	z-index: 1;
+}
+.full-words {
+	position: absolute;
+	right: var(--s-4);
+	bottom: var(--s-4);
+	z-index: 1;
+}
+.full-body {
+	position: relative;
+	display: grid;
+	height: 100%;
+}
+.full-side {
+	/* As big as the window lets it be over the rest of the player. */
+	--pic: clamp(96px, min(100vh - 320px, 100vw - 192px), 560px);
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
 	grid-template-areas:
-		'main'
-		'seek'
-		'controls'
-		'vol'
-		'error';
-	gap: var(--s-3);
-	padding-top: var(--s-4);
-	padding-bottom: calc(var(--s-4) + var(--sanctum-page-under, 0px));
-	border-radius: 4px 4px 0 0;
+		'cover cover cover'
+		'text text text'
+		'seek seek seek'
+		'vol controls acts'
+		'error error error';
+	place-content: center;
+	align-items: center;
+	gap: var(--s-4) var(--s-4);
+	width: min(100vw - 2 * 72px, 720px);
+	margin: auto;
 }
-:root[data-narrow] .paged.player-open .now::before {
+.full-cover {
+	grid-area: cover;
+	justify-self: center;
+	width: var(--pic);
+	border: 0;
+	box-shadow: 0 16px 48px rgb(0 0 0 / 0.35);
+}
+.full-cover svg {
+	width: 25%;
+	height: 25%;
+}
+.full-text {
+	grid-area: text;
+	min-width: 0;
+	text-align: center;
+}
+.full-title {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	font-size: 20px;
+	line-height: 28px;
+	overflow-wrap: anywhere;
+}
+.full-sub {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: var(--fs-lg);
+	line-height: 24px;
+	color: var(--quiet);
+}
+.full-acts {
+	grid-area: acts;
+	justify-self: end;
+	display: flex;
+}
+.full-seek {
+	grid-area: seek;
+	display: flex;
+	align-items: center;
+	gap: var(--s-3);
+}
+.full-seek .time {
+	min-width: 40px;
+	color: var(--quiet);
+}
+.full-controls {
+	grid-area: controls;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--s-2);
+}
+.full button.play {
+	width: 64px;
+	min-height: 56px;
+}
+.full .play.busy {
+	opacity: 0.75;
+}
+.full .vol {
+	justify-self: start;
+	width: 100%;
+	max-width: 176px;
+}
+/* The icons at both ends stand where the cover and the slider end, not their buttons. */
+.full .vol {
+	margin-left: -12px;
+}
+.full-acts {
+	margin-right: -10px;
+}
+.full .error {
+	grid-area: error;
+	color: var(--text);
+	text-align: center;
+}
+
+/* The lyrics next to it. */
+.full:not(.with-words) .lyrics {
 	display: none;
 }
-:root[data-narrow] .paged.player-open .np-open {
-	position: static;
-	width: var(--ctl);
+.with-words .full-body {
+	grid-template-columns: minmax(280px, 42fr) minmax(0, 58fr);
 }
-:root[data-narrow] .paged.player-open .np-open svg {
-	display: block;
-	rotate: 180deg;
+.with-words .full-side {
+	--pic: clamp(96px, min(100vh - 340px, 36vw), 480px);
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-areas:
+		'cover cover'
+		'text acts'
+		'seek seek'
+		'controls controls'
+		'vol vol'
+		'error error';
+	gap: var(--s-3) var(--s-2);
+	width: max(var(--pic), 240px);
+	margin-right: var(--s-6);
 }
-:root[data-narrow] .paged.player-open .np-controls {
+.with-words .full-text {
+	text-align: left;
+}
+/* The times under the slider, which is as wide as the cover. */
+.with-words .full-seek,
+:root[data-narrow] .full-seek {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: 0;
+}
+.with-words .full-seek input,
+:root[data-narrow] .full-seek input {
+	grid-row: 1;
+	grid-column: 1 / -1;
+}
+.with-words .full-controls,
+:root[data-narrow] .full-controls {
 	justify-content: space-between;
+	gap: 0;
+	margin-inline: -10px;
 }
-:root[data-narrow] .paged.player-open .np-controls .play {
-	width: 72px;
-}
-:root[data-narrow] .paged .vol {
+.with-words .vol,
+:root[data-narrow] .full .vol {
 	justify-self: stretch;
+	width: auto;
 	max-width: none;
+}
+.lyrics {
+	position: relative;
+	height: 100vh;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: none;
+	padding: 12vh 72px 50vh var(--s-6);
+	outline-offset: -4px;
+	mask-image: linear-gradient(transparent, #000 14%, #000 78%, transparent);
+}
+.lyrics::-webkit-scrollbar {
+	display: none;
+}
+.ly {
+	display: block;
+	width: 100%;
+	max-width: 720px;
+	min-height: 0;
+	margin: 0;
+	padding: var(--s-2) 0;
+	border: 0;
+	background: none;
+	font-size: clamp(20px, 2.4vw, 32px);
+	font-weight: 600;
+	line-height: 1.3;
+	text-align: start;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	color: var(--quiet);
+	transition: color 0.25s;
+}
+.ly.on {
+	color: var(--text);
+}
+.ly:is(button):hover:not(:disabled) {
+	background: none;
+}
+@media (hover: hover) {
+	.ly:is(button):hover:not(.on) {
+		color: color-mix(in srgb, var(--text) 84%, transparent);
+	}
+}
+.lyrics:not(.timed) .ly {
+	padding-block: var(--s-1);
+	font-size: clamp(16px, 1.6vw, 20px);
+	color: var(--text);
+}
+/* Words fill up as they're sung. */
+.ly.on .w {
+	color: transparent;
+	background: linear-gradient(
+			90deg,
+			var(--text) calc(var(--p, 0%) * 1.1 - 10%),
+			var(--quiet) calc(var(--p, 0%) * 1.1)
+		)
+		text;
+}
+.ly.on:dir(rtl) .w {
+	background-image: linear-gradient(270deg, var(--text) var(--p, 0%), var(--quiet) var(--p, 0%));
+}
+.space {
+	height: 1.3em;
+	padding: 0;
+}
+.gap {
+	display: flex;
+	gap: var(--s-2);
+	padding-block: var(--s-4);
+}
+.gap i {
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--text) var(--p, 0%), var(--quiet));
+	opacity: 0.5;
+}
+.gap.on i {
+	opacity: 1;
+}
+
+/* Phones: the cover, or the lyrics in its place. Close is in Sanctum's bar. */
+:root[data-narrow] .full-close {
+	display: none;
+}
+:root[data-narrow] .full-body {
+	grid-template-columns: minmax(0, 1fr);
+	padding-bottom: calc(56px + var(--sanctum-page-under, 0px));
+}
+:root[data-narrow] .full-side {
+	--pic: clamp(96px, min(100vh - 336px - var(--sanctum-page-under, 0px), 100vw - 48px), 480px);
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-areas:
+		'cover cover'
+		'text acts'
+		'seek seek'
+		'controls controls'
+		'vol vol'
+		'error error';
+	gap: var(--s-4) var(--s-2);
+	width: min(100vw - 48px, 480px);
+	margin: auto;
+}
+:root[data-narrow] .full-text {
+	text-align: left;
+}
+:root[data-narrow] .full-words {
+	right: auto;
+	left: calc(50% - 22px);
+	bottom: calc(var(--s-2) + var(--sanctum-page-under, 0px));
+}
+:root[data-narrow] .with-words .full-body {
+	grid-template-columns: 64px minmax(0, 1fr) auto;
+	grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+	grid-template-areas:
+		'cover text acts'
+		'words words words'
+		'seek seek seek'
+		'controls controls controls'
+		'error error error';
+	align-items: center;
+	gap: var(--s-2) var(--s-3);
+	padding-inline: var(--s-6);
+	padding-top: var(--s-4);
+}
+:root[data-narrow] .with-words .full-side {
+	display: contents;
+}
+:root[data-narrow] .with-words .full-cover {
+	width: 64px;
+	box-shadow: none;
+}
+:root[data-narrow] .with-words .full-title {
+	-webkit-line-clamp: 1;
+	font-size: var(--fs-lg);
+	line-height: 24px;
+}
+:root[data-narrow] .with-words .full-sub {
+	font-size: var(--fs-md);
+	line-height: 20px;
+}
+:root[data-narrow] .with-words .vol {
+	display: none;
+}
+:root[data-narrow] .lyrics {
+	grid-area: words;
+	height: 100%;
+	padding: 10% 0 60vh;
+}
+:root[data-narrow] .ly {
+	font-size: 26px;
+}
+:root[data-narrow] .lyrics:not(.timed) .ly {
+	font-size: 18px;
 }

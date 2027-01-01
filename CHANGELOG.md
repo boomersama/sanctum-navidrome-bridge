@@ -6,6 +6,17 @@ The versions up to 29 December 2026 were numbered afterwards, one for each day w
 
 ## Unreleased
 
+### Added
+
+- A full player: click the cover in the now playing bar. It fills the window below Sanctum's top bar, with the cover, all controls, and the cover's colors behind them. ×, Esc or Back close it. Opened from a chat, closing it leads back to the chat.
+- Lyrics in the full player, in time with the music: the line that's sung lights up, word by word if the lyrics have times for each word. Click a line to go there. The button at the bottom right hides them. Lyrics without times show too, and you scroll them yourself.
+
+### Changed
+
+- The now playing bar is at the bottom of the page, where a chat has its message box, so its play and pause button isn't next to the page's **Play** any more. In a chat's **Music** panel it's at the bottom too.
+- On phones, a tap on the docked player opens the full player in place of the sheet.
+- Needs Sanctum 0.27.0 or newer. Update Sanctum first, then this plugin.
+
 ## 1.2.0 - 2026-12-30
 
 ### Added

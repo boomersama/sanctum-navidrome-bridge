@@ -5,7 +5,7 @@
 	"description": "Plays music from your Navidrome server while you chat: search, albums, artists, playlists, a queue, and controls in the chat's top bar. Plays on this device or on the server's own speakers. Characters can see what's playing through the music macros, and slash commands skip, pause and play.",
 	"author": "boomer",
 	"sanctum": 1,
-	"needs": "0.23.0",
+	"needs": "0.27.0",
 	"permissions": ["net.navidrome", "prompt.inject", "nav.page"],
 	"hooks": ["prompt.inject"],
 	"server": "server.js",

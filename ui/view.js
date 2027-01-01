@@ -1,4 +1,4 @@
-// What's under the player: one page of the library at a time, with Back inside a tab.
+// What's over the player: one page of the library at a time, with Back inside a tab.
 import * as ui from '/ext-ui.js';
 import { icon, player } from './music.js';
 import { note } from './parts.js';
@@ -12,12 +12,30 @@ const el = $('view');
  * In a chat's side panel, and in a Sanctum from before it could, they're drawn here.
  */
 export const inBar = S.view === 'page' && !!ui.bar && !!S.ui.page;
-export const bar = (change) => inBar && ui.bar(change);
 document.body.classList.toggle('paged', inBar);
 
 const root = document.documentElement;
+export const narrow = () => root.hasAttribute('data-narrow');
 /** On phones the player is what's docked at the bottom, so there Play stays in the page. */
-export const mainInBar = () => inBar && !root.hasAttribute('data-narrow');
+export const mainInBar = () => inBar && !narrow();
+
+/** What the library has in the bar, kept while the full player is over it. */
+let wants = {};
+let covered = false;
+const COVERED = { full: true, main: null, filter: null, sections: [], foot: 0 };
+export function bar(change) {
+	if (!inBar) return;
+	wants = { ...wants, ...change };
+	if (!covered) ui.bar(wants);
+	// Words are put in the filter once.
+	if (!covered && wants.filter) wants.filter = { ...wants.filter, words: undefined };
+}
+/** The full player takes the whole page, as one under it called `name`; '' gives it back. */
+export function cover(name) {
+	covered = !!name;
+	if (covered) ui.bar({ ...COVERED, sub: name });
+	else bar({ full: false });
+}
 let press = () => {};
 /** The page's main button in Sanctum's bar, and what it does; null for none. */
 export function setMain(main, run = () => {}) {
@@ -39,7 +57,11 @@ function show() {
 	onmove(stack.at(-1)?.name ?? '');
 	(stack.at(-1)?.page ?? showTab)();
 }
-const toTop = () => (inBar ? scrollTo(0, 0) : (el.scrollTop = 0));
+/** Phones scroll the page, everything else the part over the player. */
+const toTop = () => {
+	scrollTo(0, 0);
+	$('scroll').scrollTop = 0;
+};
 
 /** A page is open over the tab's own. */
 export const overTab = () => stack.length > 0;

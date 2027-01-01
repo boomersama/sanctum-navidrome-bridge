@@ -18,6 +18,7 @@ import {
 	songList,
 	starButton
 } from './parts.js';
+import { closeFull } from './full.js';
 import { changeOption } from './player.js';
 import { matches, showQueue } from './queue.js';
 import {
@@ -433,13 +434,15 @@ function setTab(name) {
 	}
 	openTab(searching() ? showSearch : TABS[name]);
 }
+/** Show a tab, and start with it the next time. */
+function pick(name) {
+	setTab(name);
+	S.storage.set('tab', tab).catch(() => {});
+}
+export const openQueue = () => pick('queue');
 export const isQueueOpen = () => tab === 'queue' && !overTab();
 
 export async function startLibrary() {
-	const pick = (name) => {
-		setTab(name);
-		S.storage.set('tab', tab).catch(() => {});
-	};
 	for (const b of tabButtons) b.onclick = () => pick(b.dataset.tab);
 	if (inBar) {
 		document.querySelector('.tabs').hidden = true;
@@ -455,7 +458,7 @@ export async function startLibrary() {
 				setOrder(tab, e.sort);
 				setTab(tab);
 			} else if (e.more) changeOption(e);
-			else if (e.back) goBack();
+			else if (e.back) closeFull() || goBack();
 			else if (e.filter !== undefined) {
 				query = e.filter;
 				search();

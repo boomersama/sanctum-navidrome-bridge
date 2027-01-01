@@ -4,20 +4,28 @@
 import { $ } from '/ext-ui.js';
 import { startBar } from './bar.js';
 import { serveCommands } from './commands.js';
-import { isQueueOpen, startLibrary } from './library.js';
+import { openFull, renderFull, startFull } from './full.js';
+import { isQueueOpen, openQueue, startLibrary } from './library.js';
 import { control, fail, followPlayer } from './music.js';
 import { renderPlayer, startPlayer } from './player.js';
 import { queueChanged, refreshQueue } from './queue.js';
-import { markPlaying } from './view.js';
+import { inBar, markPlaying } from './view.js';
 
 const S = window.sanctum;
 
 /** The plugin's page, and the side panel of a chat. */
 function startPage() {
 	$('app').hidden = false;
-	startPlayer();
+	if (inBar) {
+		// Before the library says what it wants in the bar: a chat may have asked for the player.
+		startFull(openQueue);
+		if (S.focus === 'player') openFull();
+	}
+	// It needs the whole window, so from a chat's panel it opens on the plugin's page.
+	startPlayer(inBar ? openFull : () => S.ui.openSettings('player').catch(fail));
 	followPlayer(() => {
 		renderPlayer();
+		if (inBar) renderFull();
 		if (isQueueOpen() && queueChanged()) void refreshQueue();
 		else markPlaying();
 	}).catch(fail);
