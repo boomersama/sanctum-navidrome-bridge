@@ -6,14 +6,12 @@ import { showBigCover } from './covers.js';
 import { lyricsOf, runLyrics, showLyrics } from './lyrics.js';
 import { icon, player } from './music.js';
 import { songLinks } from './parts.js';
-import { cover, narrow } from './view.js';
+import { cover, narrow, uncover } from './view.js';
 
 const S = window.sanctum;
 const el = $('full');
 
 let open = false;
-/** A chat's panel opened it, and closing it leads back there. */
-let fromChat = S.focus === 'player';
 /** The lyrics on the screen, which track they're of, and the track they were asked for. */
 let words = null;
 let wordsOf = null;
@@ -76,6 +74,10 @@ const resized = () =>
 				wait(150)
 			]);
 
+/** As long as you did nothing in this page, like right after it's loaded, others keep the keyboard. */
+const focus = (at) =>
+	(navigator.userActivation?.hasBeenActive ?? true) && at.focus({ preventScroll: true });
+
 export async function openFull() {
 	if (open) return;
 	open = true;
@@ -88,17 +90,19 @@ export async function openFull() {
 	el.hidden = false;
 	$('app').inert = true;
 	layout();
-	// Right after it's loaded, the page around it may keep the keyboard.
-	if (navigator.userActivation?.hasBeenActive ?? true) el.focus({ preventScroll: true });
+	focus(el);
 }
 
-/** false: it wasn't open. `then` opens another page in its place. */
+/**
+ * false: it wasn't open. What opened it is there again, a chat or any other page: `then` opens one
+ * of the library's in its place.
+ */
 export function closeFull(then) {
 	if (!open) return false;
-	open = fromChat = false;
+	open = false;
 	runLyrics(false);
 	then?.();
-	cover('');
+	uncover(!!then);
 	void hide(!then);
 	return true;
 }
@@ -107,7 +111,7 @@ async function hide(back) {
 	if (open) return;
 	el.hidden = true;
 	$('app').inert = false;
-	if (back) $('np-open').focus({ preventScroll: true });
+	if (back) focus($('view'));
 }
 
 export function startFull(openQueue) {
@@ -119,11 +123,7 @@ export function startFull(openQueue) {
 		const song = player.now?.current;
 		if (!song) return;
 		const links = songLinks(song).map((l) => l && { ...l, run: () => closeFull(l.run) });
-		menu(e, song.title, [
-			...links,
-			// Back in the chat its panel shows it. Phones have no panel open there.
-			!(fromChat && narrow()) && { label: 'Show the queue', run: () => closeFull(openQueue) }
-		]);
+		menu(e, song.title, [...links, { label: 'Show the queue', run: () => closeFull(openQueue) }]);
 	};
 	$('full-words').onclick = () => {
 		wanted = { ...wanted, [way()]: !wanted[way()] };

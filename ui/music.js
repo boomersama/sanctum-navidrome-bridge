@@ -41,6 +41,7 @@ export const playRandom = (genre) =>
 const PATHS = {
 	play: 'M7 4.5v15l12-7.5z',
 	pause: 'M6.5 4.5h4v15h-4zM13.5 4.5h4v15h-4z',
+	stop: 'M6 6h12v12H6z',
 	next: 'M5 5v14l10-7zM17 5h2.5v14H17z',
 	prev: 'M19 5v14L9 12zM4.5 5H7v14H4.5z',
 	shuffle:
@@ -61,7 +62,7 @@ const PATHS = {
 	lyrics: 'M4 4.5h16v12h-8.5L7 20.5v-4H4zM8.5 8.5h2.2v2.2l-1.2 2M13.3 8.5h2.2v2.2l-1.2 2',
 	sliders: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4'
 };
-const FILLED = ['play', 'pause', 'next', 'prev'];
+const FILLED = ['play', 'pause', 'stop', 'next', 'prev'];
 export const icon = (name, size = 18) =>
 	pathIcon(PATHS[name], {
 		size,

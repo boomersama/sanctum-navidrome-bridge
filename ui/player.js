@@ -1,8 +1,8 @@
-// Now playing: the track, the controls and the playback options. They stand in the bar under the
-// library and again in the full player, so everything here is done to all of a name's parts.
-import { $, debounce, fill, h } from '/ext-ui.js';
+// Now playing: the track, the controls and the playback options. They stand in the bar at the
+// bottom and again in the full player, so everything here is done to all of a name's parts.
+import { $, fill, h } from '/ext-ui.js';
 import { showCover } from './covers.js';
-import { clock, control, dots, fail, icon, notify, player, time } from './music.js';
+import { clock, control, dots, fail, icon, player, time } from './music.js';
 import { bar, inBar } from './view.js';
 
 const S = window.sanctum;
@@ -39,69 +39,47 @@ export function seek(to) {
 }
 
 // What's set up once. On its own page that's in Sanctum's ⋯, elsewhere under the controls.
-const OUTPUTS = { device: 'This device', server: "Navidrome's speakers" };
 const RATES = [0, 320, 256, 192, 160, 128, 96, 64];
 const rateName = (n) => (n ? `${n} kbps` : 'Original');
-const parts = (names) => Object.entries(names).map(([id, label]) => ({ id, label }));
 let told = '';
-function tellOptions({ output, bitrate, scrobble }) {
-	const now = JSON.stringify([output, bitrate, scrobble]);
+function tellOptions({ bitrate, scrobble }) {
+	const now = JSON.stringify([bitrate, scrobble]);
 	if (now === told) return;
 	told = now;
 	const quality = RATES.map((n) => ({ id: String(n), label: rateName(n) }));
 	bar({
 		more: [
-			{ id: 'output', label: 'Play on', options: parts(OUTPUTS), value: output },
-			...(output === 'server'
-				? []
-				: [{ id: 'bitrate', label: 'Quality', options: quality, value: String(bitrate) }]),
+			{ id: 'bitrate', label: 'Quality', options: quality, value: String(bitrate) },
 			{ id: 'scrobble', label: 'Scrobble', on: !!scrobble }
 		]
 	});
 }
-/** One of them was used in ⋯. A Sanctum from before they had values there: the next one. */
+/** One of them was used in ⋯. */
 export function changeOption({ more, value, on }) {
-	const now = player.now;
-	const after = (all, x) => all[(all.indexOf(x) + 1) % all.length];
-	if (more === 'output') control('output', value ?? after(Object.keys(OUTPUTS), now.output));
-	else if (more === 'scrobble') control('scrobble', on ?? !now.scrobble);
-	else if (more === 'bitrate') {
-		const rate = value === undefined ? after(RATES, now.bitrate) : Number(value);
-		control('bitrate', rate);
-		if (value === undefined) notify(`Quality: ${rateName(rate)}`);
-	}
+	if (more === 'scrobble') control('scrobble', on);
+	else if (more === 'bitrate') control('bitrate', Number(value));
 }
 
 /** onopen: the cover was pressed. */
 export function startPlayer(onopen) {
-	// It's at the bottom edge: Sanctum shows its notices above it.
-	if (inBar)
-		new ResizeObserver(() =>
-			bar({
-				foot: $('now').offsetHeight && Math.ceil(innerHeight - $('now').getBoundingClientRect().top)
-			})
-		).observe($('now'));
 	fill($('np-hint'), icon('open', 20));
 	$('np-open').onclick = onopen;
-	fill(
-		$('output'),
-		parts(OUTPUTS).map(({ id, label }) => h('option', { value: id }, label))
-	);
 	fill(
 		$('bitrate'),
 		RATES.map((n) => h('option', { value: String(n) }, rateName(n)))
 	);
 
-	for (const name of ['shuffle', 'prev', 'next', 'repeat', 'star']) draw(name, name);
+	for (const name of ['shuffle', 'prev', 'stop', 'next', 'repeat', 'star']) draw(name, name);
 	label('shuffle', 'Shuffle the rest of the queue');
 	label('prev', 'Previous');
+	label('stop', 'Stop');
 	label('next', 'Next');
 	fill($('more'), icon('sliders'));
 	$('more').onclick = () => {
 		const open = document.body.classList.toggle('opts-open');
 		$('more').setAttribute('aria-expanded', String(open));
 	};
-	for (const action of ['shuffle', 'prev', 'toggle', 'next', 'mute'])
+	for (const action of ['shuffle', 'prev', 'toggle', 'stop', 'next', 'mute'])
 		each(action, (el) => (el.onclick = () => control(action)));
 	each('repeat', (el) => {
 		el.onclick = () => {
@@ -121,15 +99,11 @@ export function startPlayer(onopen) {
 		};
 	});
 	each('volume', (el) => {
-		const set = () => control('volume', Number(el.value));
-		const setSoon = debounce(set, 250);
-		// Navidrome's speakers take a request for each change.
 		el.oninput = () => {
 			paint(el);
-			(player.now?.output === 'server' ? setSoon : set)();
+			control('volume', Number(el.value));
 		};
 	});
-	$('output').onchange = () => control('output', $('output').value);
 	$('bitrate').onchange = () => control('bitrate', Number($('bitrate').value));
 	$('scrobble').onchange = () => control('scrobble', $('scrobble').checked);
 	each('star', (el) => (el.onclick = star));
@@ -158,7 +132,7 @@ export function renderPlayer() {
 	const cover = song ? `${song.id}:${song.cover}` : '';
 	if (cover !== shownCover) {
 		shownCover = cover;
-		void showCover($('np-cover'), song?.cover, 300);
+		if (!inBar) void showCover($('np-cover'), song?.cover, 300);
 	}
 	$('np-open').disabled = !song;
 	each('star', (el) => {
@@ -170,7 +144,8 @@ export function renderPlayer() {
 	draw('toggle', s.playing ? 'pause' : 'play', 22, 36);
 	label('toggle', s.playing ? 'Pause' : 'Play');
 	each('toggle', (el) => el.classList.toggle('busy', !!s.loading));
-	for (const part of ['toggle', 'prev', 'next']) each(part, (el) => (el.disabled = !s.length));
+	each('toggle', (el) => (el.disabled = !s.length));
+	for (const part of ['prev', 'stop', 'next']) each(part, (el) => (el.disabled = !song));
 	each('repeat', (el) => {
 		el.setAttribute('aria-pressed', String(s.repeat !== 'off'));
 		el.classList.toggle('one', s.repeat === 'one');
@@ -191,9 +166,8 @@ export function renderPlayer() {
 	// Together they make the whole track, also while one second turns into the next.
 	say('left', `-${time(Math.max(0, Math.floor(duration) - Math.floor(s.position || 0)))}`);
 
-	const server = s.output === 'server';
-	document.body.classList.toggle('out-server', server);
-	document.body.classList.toggle('idle', !s.length && !s.error);
+	document.body.classList.toggle('idle', !song && !s.error);
+	document.body.classList.toggle('empty', !s.length);
 	if (inBar) tellOptions(s);
 	each('volume', (el) => {
 		if (document.activeElement !== el) el.value = String(s.volume);
@@ -201,12 +175,7 @@ export function renderPlayer() {
 	});
 	draw('mute', s.muted || s.volume === 0 ? 'muted' : 'speaker', 16, 20);
 	label('mute', s.muted ? 'Unmute' : 'Mute');
-	each('mute', (el) => {
-		el.setAttribute('aria-pressed', String(!!s.muted));
-		el.hidden = server;
-	});
-	$('output').value = s.output;
-	$('quality-box').hidden = server;
+	each('mute', (el) => el.setAttribute('aria-pressed', String(!!s.muted)));
 	$('bitrate').value = String(s.bitrate);
 	$('scrobble').checked = !!s.scrobble;
 	each('error', (el) => (el.hidden = !s.error));

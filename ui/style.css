@@ -478,6 +478,35 @@ body:not(.opts-open) .np-opts {
 .tile:hover .cover {
 	border-color: var(--border-strong);
 }
+/* The one under the mouse leans toward it, like a card in the gallery (lean.js). */
+.tile .cover {
+	position: relative;
+	transition:
+		transform 0.24s ease-out,
+		box-shadow 0.24s ease-out;
+}
+.tile .cover[data-lean] {
+	z-index: 1;
+	transform: perspective(900px) rotateX(var(--lean-x)) rotateY(var(--lean-y));
+	box-shadow: 0 12px 24px rgb(0 0 0 / 0.45);
+	transition-duration: 0.08s, 0.24s;
+}
+.tile .cover::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	background: radial-gradient(
+		circle at var(--light-x, 50%) var(--light-y, 50%),
+		rgb(255 255 255 / 0.16),
+		transparent 60%
+	);
+	opacity: 0;
+	transition: opacity 0.24s ease-out;
+}
+.tile .cover[data-lean]::after {
+	opacity: 1;
+}
 .tile-title,
 .tile-sub {
 	overflow: hidden;
@@ -689,10 +718,9 @@ body:not(.opts-open) .np-opts {
 		display: block;
 	}
 }
-/* Phones set the volume with their own buttons (iPhones ignore a page's volume), except for
-   Navidrome's speakers. */
+/* Phones set the volume with their own buttons (iPhones ignore a page's volume). */
 @media (pointer: coarse) {
-	body:not(.out-server) .vol {
+	.vol {
 		display: none;
 	}
 }
@@ -701,44 +729,19 @@ body:not(.opts-open) .np-opts {
 .paged .view {
 	padding: var(--s-4) 0 var(--s-6);
 }
-.paged .tabs,
-.paged .more-opts,
-.paged .np-opts {
+.paged :is(.tabs, .now),
+.docked :is(.tabs, .scroll, .more-opts, .np-opts) {
 	display: none;
 }
-/* The library scrolls at the window's edge, over the player. That stands where a chat has its
-   message box, and looks like it. */
+/* The library scrolls at the window's edge. */
 :root:not([data-narrow]) .paged {
 	width: auto;
 	margin: 0;
 	padding: 0;
 }
-:root:not([data-narrow]) .paged .view,
-:root:not([data-narrow]) .paged .now {
+:root:not([data-narrow]) .paged .view {
 	width: var(--sanctum-page-w, auto);
 	margin-left: var(--sanctum-page-x, 0);
-}
-.paged .now {
-	grid-template-columns: minmax(0, 1fr) minmax(240px, 1.2fr) minmax(88px, 144px);
-	grid-template-areas:
-		'main controls vol'
-		'main seek vol'
-		'error error error';
-	row-gap: 0;
-	margin-bottom: var(--s-3);
-	padding: var(--s-2) var(--s-4);
-	border: 1px solid var(--border-strong);
-	border-radius: 4px;
-}
-.paged .cover.big {
-	width: 56px;
-}
-.paged .np-controls {
-	justify-content: center;
-}
-.paged .vol {
-	justify-self: end;
-	width: 100%;
 }
 .paged .cover.mid {
 	width: 132px;
@@ -819,43 +822,77 @@ body:not(.opts-open) .np-opts {
 	grid-column: 1 / -1;
 	grid-row: 5;
 }
-/* The player is the one thing docked at the bottom, once there's something to play: what it is,
-   play and next. A press on its name opens all of it. */
-:root[data-narrow] .paged.idle .now {
+
+/* ---------- at the bottom of every page ---------- */
+/* Sanctum draws the box around it, which looks like a chat's message box. */
+.docked .app {
+	height: auto;
+}
+.docked .now {
+	position: relative;
+	grid-template-columns: minmax(0, 1fr) minmax(240px, 1.2fr) minmax(88px, 144px);
+	grid-template-areas:
+		'main controls vol'
+		'main seek vol'
+		'error error error';
+	row-gap: 0;
+	padding: var(--s-2) var(--s-4);
+	border: 0;
+	background: none;
+}
+/* A touch screen has no volume there. */
+@media (pointer: coarse) {
+	.docked .now {
+		grid-template-columns: minmax(0, 1fr) minmax(240px, 1.2fr);
+		grid-template-areas:
+			'main controls'
+			'main seek'
+			'error error';
+	}
+}
+/* With nothing playing it's only under the library. */
+:root:not([data-own]) .docked.idle .now {
 	display: none;
 }
-:root[data-narrow] .paged:not(.idle) {
-	padding-bottom: calc(var(--s-6) + 64px + var(--sanctum-page-under, 0px));
+.docked .cover.big {
+	width: 56px;
 }
-:root[data-narrow] .paged .now {
-	position: fixed;
-	inset: auto 0 0;
-	z-index: 50;
+.docked .np-controls {
+	justify-content: center;
+}
+.docked .vol {
+	justify-self: end;
+	width: 100%;
+}
+/* On phones it has what's playing, play, stop and next. A press on its name opens all of it. */
+:root[data-narrow] .docked.idle.empty .now {
+	display: none;
+}
+:root[data-narrow] .docked .now {
 	grid-template-columns: minmax(0, 1fr) auto;
 	grid-template-areas:
 		'main controls'
 		'error error';
-	gap: var(--s-1) var(--s-3);
-	margin: 0;
-	padding: var(--s-2) var(--gutter) calc(var(--s-2) + var(--sanctum-page-under, 0px));
-	border-width: 1px 0 0;
-	border-radius: 0;
+	gap: var(--s-1) var(--s-2);
+	padding: var(--s-2) var(--s-2) var(--s-2) var(--gutter);
 }
-:root[data-narrow] .paged .cover.big {
+:root[data-narrow] .docked .np-controls {
+	gap: 0;
+}
+:root[data-narrow] .docked .cover.big {
 	width: 48px;
 }
 /* How far the track is. */
-:root[data-narrow] .paged .now::before {
+:root[data-narrow] .docked .now::before {
 	content: '';
 	position: absolute;
-	inset: -1px auto auto 0;
+	inset: 0 auto auto 0;
 	width: var(--at, 0%);
 	height: 2px;
 	background: var(--accent);
 }
 :root[data-narrow]
-	.paged
-	.now
+	.docked
 	:is([data-part='shuffle'], [data-part='prev'], [data-part='repeat'], .star, .np-seek, .vol) {
 	display: none;
 }

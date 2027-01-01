@@ -16,13 +16,13 @@ document.body.classList.toggle('paged', inBar);
 
 const root = document.documentElement;
 export const narrow = () => root.hasAttribute('data-narrow');
-/** On phones the player is what's docked at the bottom, so there Play stays in the page. */
+/** On phones what's playing is docked at the bottom, so there Play stays in the page. */
 export const mainInBar = () => inBar && !narrow();
 
 /** What the library has in the bar, kept while the full player is over it. */
 let wants = {};
 let covered = false;
-const COVERED = { full: true, main: null, filter: null, sections: [], foot: 0 };
+const COVERED = { full: true, main: null, filter: null, sections: [] };
 export function bar(change) {
 	if (!inBar) return;
 	wants = { ...wants, ...change };
@@ -30,11 +30,18 @@ export function bar(change) {
 	// Words are put in the filter once.
 	if (!covered && wants.filter) wants.filter = { ...wants.filter, words: undefined };
 }
-/** The full player takes the whole page, as one under it called `name`; '' gives it back. */
+/**
+ * The full player takes the whole page, as one under it called `name`. You find it open again when
+ * you come back from another page of Sanctum.
+ */
 export function cover(name) {
-	covered = !!name;
-	if (covered) ui.bar({ ...COVERED, sub: name });
-	else bar({ full: false });
+	covered = true;
+	ui.bar({ ...COVERED, sub: name, again: 'player' });
+}
+/** It gives the page back. stay: also when a chat or another page opened it. */
+export function uncover(stay) {
+	covered = false;
+	bar({ full: false, again: '', stay });
 }
 let press = () => {};
 /** The page's main button in Sanctum's bar, and what it does; null for none. */

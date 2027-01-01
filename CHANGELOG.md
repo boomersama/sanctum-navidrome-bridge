@@ -6,6 +6,22 @@ The versions up to 29 December 2026 were numbered afterwards, one for each day w
 
 ## Unreleased
 
+### Added
+
+- What's playing is at the bottom of every page of Sanctum now, except in chats and on the Code page. Its cover opens the full player from there, and closing that leads back to the page you came from. While nothing plays, the bar is only on the Navidrome page.
+- A Stop button, in the bar, the full player and a chat's **Music** panel. It stops the music and drops the track, so nothing counts as playing any more. The queue stays, and Play starts the track again.
+- The full player stays open: go to another page of Sanctum while it's open, and it's there again when you come back.
+- Album covers lean toward the mouse, like the cards on the Characters page. Not with "Reduce motion".
+
+### Changed
+
+- **Show the queue** in the full player opens the queue on the Navidrome page, also when a chat opened the player.
+- Needs Sanctum 0.28.0 or newer. Update Sanctum first, then this plugin.
+
+### Removed
+
+- **Breaking:** **Play on** with Navidrome's own speakers is gone. Music plays only on the device you're using: open Sanctum on the device you want to hear it on.
+
 ## 1.3.0 - 2026-12-31
 
 ### Added

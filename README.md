@@ -3,21 +3,20 @@
 A plugin for Sanctum that plays music from your [Navidrome](https://www.navidrome.org) server while you chat, and lets characters know what's playing. Sanctum doesn't include it: you install it from this repository.
 
 - A **Music** panel in every chat, and a **Navidrome** page in the menu: search, albums, artists, playlists, starred, genres and the queue.
-- What's playing is in a bar at the bottom. Click its cover for the full player: the cover, all controls, and the lyrics in time with the music. Click a line to go there.
-- The page's filter searches your whole library, and on **Queue** what's in the queue. Next to it, sort albums, artists, playlists, stars and genres, each tab with its own order. **Play on**, **Quality** and **Scrobble** are in the page's ⋯.
+- What's playing is in a bar at the bottom of every page of Sanctum, except in chats. Click its cover for the full player: the cover, all controls, and the lyrics in time with the music. Click a line to go there. **Stop** drops the track, and the bar goes away.
+- The page's filter searches your whole library, and on **Queue** what's in the queue. Next to it, sort albums, artists, playlists, stars and genres, each tab with its own order. **Quality** and **Scrobble** are in the page's ⋯.
 - Every track, album, artist and playlist has a menu: play next, add to the queue, star, go to the album or artist. Press ⋯ or right-click on a computer, hold it on a phone.
 - Clearing the queue asks first. That, taking a track out, shuffling, and playing something over a queue you put together can be undone for 8 seconds, like everywhere in Sanctum.
 - Playback controls in the chat's top bar, with lock screen and headset controls. Music keeps playing while you move around Sanctum.
-- Plays on the device you're using, or on the speakers of the computer that Navidrome runs on.
 - Macros for prompts, and slash commands for the message box.
 
 ## Setup
 
-1. In Sanctum 0.27.0 or newer, open **Plugins**, paste `https://github.com/boomersama/sanctum-navidrome-bridge` and choose **Install from git**.
+1. In Sanctum 0.28.0 or newer, open **Plugins**, paste `https://github.com/boomersama/sanctum-navidrome-bridge` and choose **Install from git**.
 2. Turn on **Navidrome** and approve what it asks for.
 3. Open its page, and fill in your server's address, username and password under **Navidrome server**.
 
-**Check for updates** on the Plugins page gets the latest version. Updating Sanctum doesn't. To play on Navidrome's own speakers, set `Jukebox.Enabled = true` in Navidrome's config and choose them under **Play on**.
+**Check for updates** on the Plugins page gets the latest version. Updating Sanctum doesn't.
 
 You can also put this folder in `data/plugins/installed/` yourself. It has to be called `navidrome` there.
 

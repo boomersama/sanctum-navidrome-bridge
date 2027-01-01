@@ -10,7 +10,8 @@
 		<!-- In a chat's top bar -->
 		<div id="bar" class="toolbar" hidden></div>
 
-		<!-- The plugin's page: the library, and under it the player -->
+		<!-- The plugin's page has the library, the bottom of every other page what's playing, and a
+		     chat's side panel both. -->
 		<div id="app" class="app" hidden>
 			<nav class="tabs" role="tablist" aria-label="Library">
 				<button type="button" role="tab" data-tab="search">Search</button>
@@ -45,6 +46,7 @@
 					<button data-part="shuffle" class="icon" type="button"></button>
 					<button data-part="prev" class="icon" type="button"></button>
 					<button data-part="toggle" class="icon play" type="button"></button>
+					<button data-part="stop" class="icon" type="button"></button>
 					<button data-part="next" class="icon" type="button"></button>
 					<button data-part="repeat" class="icon" type="button"></button>
 					<button
@@ -84,10 +86,6 @@
 				</div>
 				<div class="np-opts" id="opts">
 					<label class="opt">
-						<span class="dim">Play on</span>
-						<select id="output"></select>
-					</label>
-					<label class="opt" id="quality-box">
 						<span class="dim">Quality</span>
 						<select id="bitrate"></select>
 					</label>
@@ -148,6 +146,7 @@
 						<button data-part="shuffle" class="icon" type="button"></button>
 						<button data-part="prev" class="icon" type="button"></button>
 						<button data-part="toggle" class="icon play" type="button"></button>
+						<button data-part="stop" class="icon" type="button"></button>
 						<button data-part="next" class="icon" type="button"></button>
 						<button data-part="repeat" class="icon" type="button"></button>
 					</div>

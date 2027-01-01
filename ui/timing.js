@@ -62,21 +62,18 @@ export function trackClock(now = () => performance.now() / 1000) {
 	return {
 		at,
 		/** What the player said: sanctum.music.state(), or a "music" event. */
-		hear({ current, position, playing, loading, output }) {
+		hear({ current, position, playing, loading }) {
 			const other = current?.id !== id;
 			id = current?.id;
-			const server = output === 'server';
 			const [was, going] = [at(), playing && !loading];
 			const off = position - was;
-			// Navidrome's speakers only tell whole seconds.
-			const near = server ? off > -1.3 && off < 0.3 : Math.abs(off) < 0.25;
-			if (other || !runs || !going || !near) from = position;
+			if (other || !runs || !going || Math.abs(off) >= 0.25) from = position;
 			// A little early or late: no jump, it closes up.
-			else from = server ? was : was + off / 4;
+			else from = was + off / 4;
 			since = now();
 			runs = going;
 			// Without news for long, it has stopped somewhere.
-			most = server ? 5 : 2.5;
+			most = 2.5;
 		},
 		/** You moved it there. */
 		jump(t) {

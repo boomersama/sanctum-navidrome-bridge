@@ -50,7 +50,7 @@ describe('manifest', () => {
 	it('asks for music, macros and its menu page, and nothing else', () => {
 		assert.equal(manifest.id, 'navidrome');
 		assert.deepEqual(manifest.permissions, ['net.navidrome', 'prompt.inject', 'nav.page']);
-		assert.deepEqual(manifest.ui.slots, ['chat.toolbar', 'chat.panel']);
+		assert.deepEqual(manifest.ui.slots, ['chat.toolbar', 'chat.panel', 'app.dock']);
 	});
 
 	it('keeps to the lengths Sanctum accepts', () => {
@@ -264,7 +264,7 @@ describe('the full player', async () => {
 		let now = 100;
 		const clock = trackClock(() => now);
 		const say = (position, more) =>
-			clock.hear({ current: { id: 'a' }, position, playing: true, output: 'device', ...more });
+			clock.hear({ current: { id: 'a' }, position, playing: true, ...more });
 		say(10);
 		now += 0.5;
 		assert.equal(clock.at(), 10.5);
@@ -281,11 +281,6 @@ describe('the full player', async () => {
 		say(51);
 		now += 60;
 		assert.ok(clock.at() < 54);
-		// Navidrome's speakers tell whole seconds.
-		say(60, { output: 'server' });
-		now += 1.9;
-		say(61, { output: 'server' });
-		assert.equal(clock.at().toFixed(1), '61.9');
 	});
 
 	it('darkens a cover until the lyrics can be read on it', () => {
