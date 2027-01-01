@@ -50,7 +50,7 @@ describe('manifest', () => {
 	it('asks for music, macros and its menu page, and nothing else', () => {
 		assert.equal(manifest.id, 'navidrome');
 		assert.deepEqual(manifest.permissions, ['net.navidrome', 'prompt.inject', 'nav.page']);
-		assert.deepEqual(manifest.ui.slots, ['chat.toolbar', 'chat.panel', 'app.dock']);
+		assert.deepEqual(manifest.ui.slots, ['chat.toolbar', 'chat.panel', 'code.toolbar', 'app.dock']);
 	});
 
 	it('keeps to the lengths Sanctum accepts', () => {

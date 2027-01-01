@@ -114,6 +114,18 @@ input[type='range'] {
 	padding: 0;
 }
 
+/* On the Code page, where it's the plugin's: the button that chats have from Sanctum. */
+.toolbar .library {
+	margin-right: 6px;
+	border-color: transparent;
+	background: none;
+	color: var(--dim);
+}
+.toolbar .library:hover {
+	color: var(--text);
+	background: var(--surface-2);
+}
+
 /* ---------- a chat's side panel, or a page ---------- */
 .app {
 	display: flex;

@@ -6,6 +6,19 @@ The versions up to 29 December 2026 were numbered afterwards, one for each day w
 
 ## Unreleased
 
+### Added
+
+- The music buttons are in the Code page's top bar too, as in chats: the library, previous, play, stop and next. On phones they're under **Music** in that page's ⋯.
+- A Stop button beside them, in chats and on the Code page.
+
+### Changed
+
+- Needs Sanctum 0.29.0 or newer. Update Sanctum first, then this plugin.
+
+### Fixed
+
+- A click on a button in the top bar could get lost while music played.
+
 ## 1.4.0 - 2027-01-01
 
 ### Added
